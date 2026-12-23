@@ -23,6 +23,8 @@ flowchart LR
 
 ## テーブルと整合性
 
+登録・変更・廃止の版、監査、競合時の例と検証方法は[ADR 0010](../adr/0010-product-history.md)を参照する。
+
 ~~~mermaid
 erDiagram
     product ||--o{ product_audit : "操作履歴"

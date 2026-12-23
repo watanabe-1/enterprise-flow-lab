@@ -51,6 +51,67 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { field: sku, code: duplicate }
+  /api/products/{sku}:
+    parameters:
+      - name: sku
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Create/properties/sku' }
+    patch:
+      operationId: renameProduct
+      description: 管理者による名称変更。有効かつ版が一致する商品に限定。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, name]
+              properties:
+                name: { $ref: '#/components/schemas/Create/properties/name' }
+                version: { $ref: '#/components/schemas/Product/properties/version' }
+      responses:
+        '200':
+          description: 名称変更後の商品
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: 該当商品なし }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/products/{sku}/retire:
+    parameters:
+      - name: sku
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Create/properties/sku' }
+    post:
+      operationId: retireProduct
+      description: 管理者による廃止。有効かつ版が一致する商品に限定。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { $ref: '#/components/schemas/Product/properties/version' }
+      responses:
+        '200':
+          description: 廃止後の商品
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: 該当商品なし }
+        '409': { $ref: '#/components/responses/Conflict' }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -79,6 +140,12 @@ components:
         field: { type: string }
         code: { type: string }
   responses:
+    Conflict:
+      description: 古い版（version・stale）または廃止済み（retired・retired）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { field: version, code: stale }
     Invalid:
       description: 入力不正。JSON全体の場合はfieldにbodyを返す。
       content:

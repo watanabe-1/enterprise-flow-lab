@@ -38,12 +38,23 @@ class ProductWriteTest {
   }
 
   private HttpResponse<String> call(String role, String body) throws Exception {
+    return send(role, body == null ? "GET" : "POST", "", body);
+  }
+
+  private HttpResponse<String> send(
+    String role,
+    String method,
+    String suffix,
+    String body
+  ) throws Exception {
     try (var client = HttpClient.newHttpClient()) {
-      var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/products"))
+      var request = HttpRequest.newBuilder(
+        URI.create("http://localhost:" + port + "/api/products" + suffix)
+      )
         .timeout(Duration.ofSeconds(15))
         .header("Content-Type", "application/json");
       if (role != null) request.header("Authorization", TestIdentity.bearer(role));
-      if (body != null) request.POST(HttpRequest.BodyPublishers.ofString(body));
+      if (body != null) request.method(method, HttpRequest.BodyPublishers.ofString(body));
       return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
   }
@@ -115,11 +126,125 @@ class ProductWriteTest {
       assertThat(
         jdbc.queryForList("SELECT name FROM product WHERE sku=?", String.class, sku)
       ).containsExactly("USBケーブル");
+      assertThat(history()).containsExactly("CREATE");
     }
+  }
+
+  @Autowired
+  ProductService service;
+
+  private static final String CHANGE = "{\"version\":0,\"name\":\"変更後\"}";
+  private static final String RETIRE = "{\"version\":0}";
+
+  private java.util.List<String> history() {
+    return jdbc.queryForList(
+      "SELECT operation FROM product_audit WHERE sku=? ORDER BY id",
+      String.class,
+      sku
+    );
+  }
+
+  @Test
+  void changesAndRetirementAreRestricted() throws Exception {
+    assertThat(send("admin", "PATCH", "/" + sku, CHANGE).statusCode()).isEqualTo(404);
+    assertThat(post(payload(sku)).statusCode()).isEqualTo(201);
+    for (String role : new String[] { null, "purchasing", "warehouse", "sales", "accounting" }) {
+      int expected = role == null ? 401 : 403;
+      assertThat(send(role, "PATCH", "/" + sku, CHANGE).statusCode()).isEqualTo(expected);
+      assertThat(send(role, "POST", "/" + sku + "/retire", RETIRE).statusCode()).isEqualTo(
+        expected
+      );
+    }
+    assertThat(
+      send(
+        "admin",
+        "PATCH",
+        "/" + sku,
+        "{\"version\":0,\"name\":\"変更\",\"serialized\":true}"
+      ).statusCode()
+    ).isEqualTo(400);
+    assertThat(history()).containsExactly("CREATE");
+    assertThat(send("admin", "POST", "/" + sku + "/retire", RETIRE).statusCode()).isEqualTo(200);
+    assertThat(call("warehouse", null).body()).doesNotContain(sku);
+    assertThat(send("warehouse", "GET", "?includeRetired=true", null).body()).contains(sku);
+    assertThat(post(payload(sku)).statusCode()).isEqualTo(409);
+    assertThat(send("admin", "PATCH", "/" + sku, CHANGE).statusCode()).isEqualTo(409);
+    assertThat(send("admin", "POST", "/" + sku + "/retire", RETIRE).statusCode()).isEqualTo(409);
+    assertThat(history()).containsExactly("CREATE", "RETIRE");
+    assertThat(
+      jdbc.queryForObject(
+        "SELECT count(*) FROM product_audit WHERE sku=? AND actor LIKE 'service-account-verify-admin (%)'",
+        Integer.class,
+        sku
+      )
+    ).isEqualTo(2);
+    assertThat(
+      jdbc.queryForObject("SELECT name FROM product WHERE retired AND sku=?", String.class, sku)
+    ).isEqualTo("USBケーブル");
+  }
+
+  @Test
+  void staleEditCannotOverwriteWinner() throws Exception {
+    assertThat(post(payload(sku)).statusCode()).isEqualTo(201);
+    var barrier = new CyclicBarrier(2);
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      var a = pool.submit(() -> {
+        barrier.await(10, TimeUnit.SECONDS);
+        return send("admin", "PATCH", "/" + sku, CHANGE);
+      });
+      var b = pool.submit(() -> {
+        barrier.await(10, TimeUnit.SECONDS);
+        return send("admin", "PATCH", "/" + sku, CHANGE.replace("変更後", "別の名称"));
+      });
+      var x = a.get();
+      var y = b.get();
+      assertThat(java.util.List.of(x.statusCode(), y.statusCode())).containsExactlyInAnyOrder(
+        200,
+        409
+      );
+      String winner = x.statusCode() == 200 ? "変更後" : "別の名称";
+      assertThat(
+        jdbc.queryForObject("SELECT name FROM product WHERE version=1 AND sku=?", String.class, sku)
+      ).isEqualTo(winner);
+      assertThat(history()).containsExactly("CREATE", "RENAME");
+      assertThat(
+        jdbc.queryForObject(
+          "SELECT after_data->>'name' FROM product_audit WHERE sku=? AND operation='RENAME' AND before_data->>'name'='USBケーブル' AND actor <> '' AND occurred_at IS NOT NULL",
+          String.class,
+          sku
+        )
+      ).isEqualTo(winner);
+    }
+  }
+
+  @Test
+  void auditConstraintFailureRollsBackProduct() throws Exception {
+    org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+      service.create(new CreateProduct(sku, "商品", false), "")
+    )
+      .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+      .hasMessageContaining("product_audit_actor_check");
+    assertThat(history()).isEmpty();
+    assertThat(post(payload(sku)).statusCode()).isEqualTo(201);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+      service.rename(sku, "変更後", 0, "")
+    ).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+      service.retire(sku, 0, "")
+    ).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    assertThat(
+      jdbc.queryForObject(
+        "SELECT name FROM product WHERE version=0 AND NOT retired AND sku=?",
+        String.class,
+        sku
+      )
+    ).isEqualTo("USBケーブル");
+    assertThat(history()).containsExactly("CREATE");
   }
 
   @org.junit.jupiter.api.AfterEach
   void removeFixture() {
+    jdbc.update("DELETE FROM product_audit WHERE sku=?", sku);
     jdbc.update("DELETE FROM product WHERE sku=?", sku);
   }
 }

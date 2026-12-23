@@ -25,6 +25,8 @@ class CatalogSecurity {
       .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
       .authorizeHttpRequests(auth ->
         auth
+          .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR)
+          .permitAll()
           .requestMatchers("/health")
           .permitAll()
           .requestMatchers(HttpMethod.GET, "/api/products", "/api/me")
