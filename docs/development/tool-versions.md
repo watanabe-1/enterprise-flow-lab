@@ -70,3 +70,5 @@ node scripts/smoke.mjs
 ```
 
 Dev Containerも再ビルドする。既存DBの検証と空DBのCI結果を照合し、手動でマージする。問題があれば対象設定を前版に戻して再検証する。DB変更を伴う場合は事前に検証した復元手順を使う。
+
+Playwrightはfrontendの開発依存とcompose.yaml内のブラウザ用イメージを同じ版で更新する。片方だけの更新はcheck-images.mjsで止まる。GitleaksとTrivyの版はscripts/security.mjsにあり、月次の手動点検に含める。検査の範囲と結果は[移行記録](../requirements/phase-0-review.md)を参照する。

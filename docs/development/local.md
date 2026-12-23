@@ -4,6 +4,14 @@
 
 通常の手動確認と[自動検査](quality.md)は別のComposeプロジェクトで行う。自動検査は通常開発のDBを変更しない。
 
+|目的|操作・確認先|
+|---|---|
+|通常起動と停止|[READMEの起動手順](../../README.md#起動)|
+|変更後のビルド、DB更新、ログ|この節の再検証とFlywayの手順|
+|開発サーバー|[Dev Containers](#dev-containers)|
+|整形・テスト・監査|[共通の操作](quality.md#共通の操作)|
+|依存更新と復旧|[ツール管理](tool-versions.md)、[変更判断例](releases.md)|
+
 ルートで初回のみ `node scripts/init.mjs` を実行する。既存.envは上書きしない。Nodeがない場合のPowerShellは次のとおり。
 
 ```powershell

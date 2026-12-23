@@ -6,7 +6,7 @@
 
 ## 出発点
 
-**判定は進行中。** 初回コミット時点では[商品照会の実習](../curriculum/guide.md#p0)と[初回CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/51381983816)が成功した。APIと生成済みHTMLを比較する疎通確認は実装済み。ブラウザでの操作を含むE2Eテストは後続課題に残る。
+最新の判定は[移行レビュー](phase-0-review.md)に記録する。初回コミット時点では[商品照会の実習](../curriculum/guide.md#p0)と[初回CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/51381983816)が成功し、APIと生成済みHTMLを比較できていた。ブラウザ操作の検証はPhase 0の追加課題とした。
 
 [DependabotのPR #4](https://github.com/watanabe-1/enterprise-flow-lab/pull/4)は、Mavenの更新で同梱JDKが21から27に変わり、互換性検査が失敗した事例。最初の実習では、変更前後のタグ、POMのJava指定、aquaとBunの版を照合し、更新を分けるか保留するかを理由とともに記録する。
 
