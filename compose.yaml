@@ -1,4 +1,21 @@
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    env_file: [".env.login", ".env.verify"]
+    environment:
+      KC_HOSTNAME: ${AUTH_ORIGIN:-http://127.0.0.1:8180}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:3000}
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./auth/flow-realm.json:/opt/keycloak/data/import/flow-realm.json:ro
+    ports: ["127.0.0.1:${AUTH_PORT:-8180}:8080"]
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 4s
+      retries: 36
+
   db:
     image: postgres:17.12-alpine
     environment:
@@ -16,21 +33,26 @@ services:
   backend:
     image: maven:3.9.11-eclipse-temurin-21
     working_dir: /workspace/backend
+    env_file: [".env.verify"]
     volumes:
       - ./backend/src:/workspace/backend/src:ro
       - ./backend/pom.xml:/workspace/backend/pom.xml:ro
       - maven:/root/.m2
     environment:
       DB_HOST: db
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:8180}
       CATALOG_WRITE_TESTS: ${CATALOG_WRITE_TESTS:-false}
       DB_PASSWORD: ${DB_PASSWORD}
     command: ["sh", "-ec", "mvn -B -ntp clean verify && java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar"]
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
     depends_on:
+      keycloak:
+        condition: service_healthy
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/products"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
       interval: 5s
       timeout: 4s
       start_period: 8m
@@ -47,6 +69,9 @@ services:
       - next:/workspace/frontend/.next
     environment:
       API_URL: http://backend:8080
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:8180}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:3000}
       NEXT_TELEMETRY_DISABLED: "1"
     command: ["sh", "-ec", "bun install --frozen-lockfile && bun run typecheck && bun run build && exec bun run start"]
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
@@ -54,13 +79,14 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(async r => process.exit(r.ok && (await r.text()).includes('PH-001') ? 0 : 1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(async r => process.exit(r.ok && (await r.text()).includes('/auth/login') ? 0 : 1))"]
       interval: 10s
       timeout: 6s
       start_period: 5m
       retries: 3
 
   e2e:
+    env_file: [".env.login"]
     profiles: ["test"]
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /workspace/frontend

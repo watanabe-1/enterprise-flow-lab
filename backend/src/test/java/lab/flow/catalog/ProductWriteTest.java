@@ -34,18 +34,38 @@ class ProductWriteTest {
     .toUpperCase(java.util.Locale.ROOT);
 
   private HttpResponse<String> post(String body) throws Exception {
+    return call("admin", body);
+  }
+
+  private HttpResponse<String> call(String role, String body) throws Exception {
     try (var client = HttpClient.newHttpClient()) {
       var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/products"))
         .timeout(Duration.ofSeconds(15))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString(body))
-        .build();
-      return client.send(request, HttpResponse.BodyHandlers.ofString());
+        .header("Content-Type", "application/json");
+      if (role != null) request.header("Authorization", TestIdentity.bearer(role));
+      if (body != null) request.POST(HttpRequest.BodyPublishers.ofString(body));
+      return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
   }
 
   private String payload(String code) {
     return "{\"sku\":\"" + code + "\",\"name\":\"USBケーブル\",\"serialized\":false}";
+  }
+
+  @Test
+  void roleMatrix() throws Exception {
+    assertThat(call(null, null).statusCode()).isEqualTo(401);
+    assertThat(call(null, payload(sku)).statusCode()).isEqualTo(401);
+    for (String role : new String[] { "purchasing", "warehouse", "sales", "accounting", "admin" }) {
+      assertThat(call(role, null).statusCode()).as(role).isEqualTo(200);
+      if (!role.equals("admin")) assertThat(call(role, payload(sku)).statusCode())
+        .as(role)
+        .isEqualTo(403);
+    }
+    assertThat(
+      jdbc.queryForObject("SELECT count(*) FROM product WHERE sku=?", Integer.class, sku)
+    ).isZero();
+    assertThat(post(payload(sku)).statusCode()).isEqualTo(201);
   }
 
   @Test

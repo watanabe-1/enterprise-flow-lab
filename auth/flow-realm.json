@@ -1,0 +1,339 @@
+{
+  "realm": "flow",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "purchasing"
+      },
+      {
+        "name": "warehouse"
+      },
+      {
+        "name": "sales"
+      },
+      {
+        "name": "accounting"
+      },
+      {
+        "name": "admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${WEB_ORIGIN}/auth/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-purchasing",
+      "secret": "${VERIFY_PURCHASING}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-warehouse",
+      "secret": "${VERIFY_WAREHOUSE}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-sales",
+      "secret": "${VERIFY_SALES}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-accounting",
+      "secret": "${VERIFY_ACCOUNTING}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-admin",
+      "secret": "${VERIFY_ADMIN}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "purchasing",
+      "enabled": true,
+      "email": "purchasing@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "purchasing",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_PURCHASING}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
+    {
+      "username": "service-account-verify-purchasing",
+      "enabled": true,
+      "serviceAccountClientId": "verify-purchasing",
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
+    {
+      "username": "warehouse",
+      "enabled": true,
+      "email": "warehouse@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "warehouse",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_WAREHOUSE}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "warehouse"
+      ]
+    },
+    {
+      "username": "service-account-verify-warehouse",
+      "enabled": true,
+      "serviceAccountClientId": "verify-warehouse",
+      "realmRoles": [
+        "warehouse"
+      ]
+    },
+    {
+      "username": "sales",
+      "enabled": true,
+      "email": "sales@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "sales",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_SALES}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "sales"
+      ]
+    },
+    {
+      "username": "service-account-verify-sales",
+      "enabled": true,
+      "serviceAccountClientId": "verify-sales",
+      "realmRoles": [
+        "sales"
+      ]
+    },
+    {
+      "username": "accounting",
+      "enabled": true,
+      "email": "accounting@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "accounting",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_ACCOUNTING}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "accounting"
+      ]
+    },
+    {
+      "username": "service-account-verify-accounting",
+      "enabled": true,
+      "serviceAccountClientId": "verify-accounting",
+      "realmRoles": [
+        "accounting"
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_ADMIN}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    },
+    {
+      "username": "service-account-verify-admin",
+      "enabled": true,
+      "serviceAccountClientId": "verify-admin",
+      "realmRoles": [
+        "admin"
+      ]
+    }
+  ]
+}

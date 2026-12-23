@@ -4,7 +4,7 @@
 
 WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。
 
-**Phase 0 で動くのは商品マスタの参照のみ。** PostgreSQLに架空商品5件を登録し、MyBatisとSpring MVCを経由してNext.jsの日本語画面に表示する。更新、認証、入出庫、自動仕訳、分析は後続の実習。個人PCでのみ使い、実データは投入しない。
+**Phase 1 商品マスタ管理**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
 
 ## 起動
 
@@ -13,17 +13,19 @@ Linuxコンテナを実行できるDockerとCompose v2以降、スクリプト�
 ```sh
 # 初回のみ。すでに .env がある場合は省略
 node scripts/init.mjs
+# Phase 0からの移行時にも実行。既存ファイルは保持する
+node scripts/auth-init.mjs
 
 docker compose up -d --build --wait --wait-timeout 1200
 node scripts/smoke.mjs
 ```
 
-[商品マスタ](http://127.0.0.1:3000) と [商品API](http://127.0.0.1:8080/api/products) を開く。初期データでは個品管理3件・数量管理2件。起動時にFlyway、JUnit実DBテスト、型検査、Next.jsビルドを実行し、最後のスクリプトでAPIと画面を突合する。停止は `docker compose down`。DBは名前付きボリュームに残る。ローカルの.envを保管する。
+[商品マスタ](http://127.0.0.1:3000) を開き、[ログイン手順](docs/development/local.md#ログイン)に従う。初期データでは個品管理3件・数量管理2件。起動時にFlyway、JUnit実DBテスト、型検査、Next.jsビルドを実行し、最後のスクリプトでAPIと画面を突合する。停止は `docker compose down`。DBは名前付きボリュームに残る。ローカルの.envと認証ファイルを保管する。
 
 ## 読む順番
 
 1. [会社と業務ルール](docs/business/company.md) → [業務連携・ER図](docs/architecture/overview.md) → [取引から試算表まで](docs/accounting/policy.md)
-2. [商品照会仕様](docs/specifications/catalog.md) → [開発・Dev Containers・障害対応](docs/development/local.md)
+2. [初期の商品照会仕様](docs/specifications/catalog.md) → [商品マスタ設計](docs/specifications/product-design.md) → [権限表](docs/adr/0009-catalog-security.md) → [開発・Dev Containers・障害対応](docs/development/local.md)
 3. [ロードマップ](ROADMAP.md) → [Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md) → [実習ガイド](docs/curriculum/guide.md) → [Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md) → [Phase 1の課題 M01](docs/requirements/backlog.md)
 4. [設計判断](docs/adr/0001-foundation.md) → [バージョン・ライセンス候補](docs/technologies/selection.md) → [技術管理表](docs/technologies/register.md)
 5. [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
