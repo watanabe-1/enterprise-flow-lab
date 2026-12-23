@@ -5,7 +5,7 @@
 |Phase|代表実習|出口条件|
 |---|---|---|
 |0|[再現できる商品照会](docs/curriculum/guide.md#p0)|新規環境から商品照会を再現し、変更をローカルとCIで検証できる。[移行レビュー](docs/requirements/phase-0-goal.md#phase-1への移行レビュー)で判定する|
-|1|[商品を安全に保守する](docs/curriculum/guide.md#p1)|重複409、権限不足403、成功時のみ履歴1件|
+|1|[商品を安全に保守する](docs/curriculum/guide.md#p1)|重複409、権限不足403、成功時のみ履歴1件。[Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md)に沿って移行を判定する|
 |2|[入荷から出荷を追う](docs/curriculum/guide.md#p2)|残1個に2件同時要求で成功1件、履歴から残数再現|
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|会計演習の残高に一致、再送しても二重計上ゼロ|
 |4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|中断後と一括実行の合計が一致、締済月の更新拒否|

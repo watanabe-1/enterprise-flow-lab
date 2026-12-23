@@ -24,7 +24,7 @@ node scripts/smoke.mjs
 
 1. [会社と業務ルール](docs/business/company.md) → [業務連携・ER図](docs/architecture/overview.md) → [取引から試算表まで](docs/accounting/policy.md)
 2. [商品照会仕様](docs/specifications/catalog.md) → [開発・Dev Containers・障害対応](docs/development/local.md)
-3. [ロードマップ](ROADMAP.md) → [Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md) → [実習ガイド](docs/curriculum/guide.md) → [Phase 1の課題 M01](docs/requirements/backlog.md)
+3. [ロードマップ](ROADMAP.md) → [Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md) → [実習ガイド](docs/curriculum/guide.md) → [Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md) → [Phase 1の課題 M01](docs/requirements/backlog.md)
 4. [設計判断](docs/adr/0001-foundation.md) → [バージョン・ライセンス候補](docs/technologies/selection.md) → [技術管理表](docs/technologies/register.md)
 5. [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
 6. [開発ツールの管理方針](docs/adr/0002-tool-version-management.md) と [Dockerの定期更新方針](docs/adr/0003-container-updates.md)、[Bunの採用方針](docs/adr/0004-bun.md)、[更新手順](docs/development/tool-versions.md)
