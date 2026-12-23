@@ -49,7 +49,7 @@
 |Codex|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
 |モジュラーモノリス|設計|変更範囲を局所化|高|採用|0|商品照会|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
 |レイヤードアーキテクチャ|設計|変更範囲を局所化|高|採用|0|商品照会|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
-|Bean Validation|契約|入力境界とエラーを共有|高|予定|1|商品登録|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Bean Validation|契約|入力境界とエラーを共有|高|採用|1|商品登録|Boot BOM|使用中|実HTTP・DB|[ADR 0008](../adr/0008-product-create.md)|
 |OpenAPI|契約|入力境界とエラーを共有|高|採用|1|商品登録|3.1.1|契約作成|参照・境界値・応答例|[設計](../specifications/product-design.md)|
 |Spring Security|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |Keycloak|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|

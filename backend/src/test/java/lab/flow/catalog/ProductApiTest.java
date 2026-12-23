@@ -17,6 +17,21 @@ class ProductApiTest {
 
   @Test
   @Transactional
+  void rejectsEmptySkuSegment(@Autowired JdbcTemplate jdbc) {
+    assertThatThrownBy(() ->
+      jdbc.update(
+        "INSERT INTO product (sku, name, serialized) VALUES (?, ?, ?)",
+        "TEST--001",
+        "入力検査",
+        false
+      )
+    )
+      .isInstanceOf(DataIntegrityViolationException.class)
+      .hasMessageContaining("product_sku_segments");
+  }
+
+  @Test
+  @Transactional
   void rejectsBlankName(@Autowired JdbcTemplate jdbc) {
     assertThatThrownBy(() ->
       jdbc.update(
@@ -38,11 +53,8 @@ class ProductApiTest {
       .retrieve()
       .body(Product[].class);
     assertThat(products)
-      .hasSize(jdbc.queryForObject("SELECT count(*) FROM product", Integer.class))
-      .contains(
-        new Product("PH-001", "スマートフォン", true),
-        new Product("AC-001", "USBハブ", false)
-      );
+      .hasSize(jdbc.queryForObject("SELECT count(*) FROM product WHERE NOT retired", Integer.class))
+      .allMatch(p -> !p.retired());
     assertThat(products).extracting(Product::sku).isSorted();
   }
 }

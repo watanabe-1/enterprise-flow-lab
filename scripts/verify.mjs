@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 process.env.COMPOSE_PROJECT_NAME = "efl-quality";
 process.env.API_PORT = "28080";
 process.env.WEB_PORT = "23000";
+process.env.CATALOG_WRITE_TESTS = "true";
 
 function run(executable, args, cwd = ".") {
   console.log("+", executable, ...args);
