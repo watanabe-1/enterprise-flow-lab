@@ -17,6 +17,7 @@ function fast() {
   run("bun", ["install", "--frozen-lockfile"], "frontend");
   script("format");
   script("docs");
+  run("bun", ["scripts/contract.mjs"]);
   run("node", ["--test", "scripts/git-policy.test.mjs"]);
   run("actionlint", []);
   run("ghalint", ["run"]);

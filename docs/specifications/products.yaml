@@ -1,0 +1,91 @@
+openapi: 3.1.1
+info:
+  title: 商品マスタ
+  version: 1.0.0
+security:
+  - bearer: []
+paths:
+  /api/products:
+    get:
+      operationId: listProducts
+      description: 有効な商品をSKU昇順に返す。全業務ロールで利用可。
+      parameters:
+        - name: includeRetired
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: 商品一覧。該当なしは空配列。
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+              example: [{ sku: AC-002, name: USBケーブル, serialized: false, version: 0, retired: false }]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createProduct
+      description: 管理者が未使用のSKUで商品を登録する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Create' }
+            examples:
+              valid:
+                value: { sku: AC-002, name: USBケーブル, serialized: false }
+      responses:
+        '201':
+          description: 登録成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+              example: { sku: AC-002, name: USBケーブル, serialized: false, version: 0, retired: false }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: 廃止済みを含むSKU重複
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { field: sku, code: duplicate }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Create:
+      type: object
+      required: [sku, name, serialized]
+      additionalProperties: false
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 32, pattern: '^[A-Z0-9]+(-[A-Z0-9]+)*$' }
+        name: { type: string, minLength: 1, maxLength: 100, pattern: '\S' }
+        serialized: { type: boolean }
+    Product:
+      type: object
+      required: [sku, name, serialized, version, retired]
+      properties:
+        sku: { $ref: '#/components/schemas/Create/properties/sku' }
+        name: { $ref: '#/components/schemas/Create/properties/name' }
+        serialized: { type: boolean }
+        version: { type: integer, minimum: 0, format: int64 }
+        retired: { type: boolean }
+    Error:
+      type: object
+      required: [field, code]
+      properties:
+        field: { type: string }
+        code: { type: string }
+  responses:
+    Invalid:
+      description: 入力不正。JSON全体の場合はfieldにbodyを返す。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { field: sku, code: invalid }
+    Unauthorized:
+      description: 認証が必要
+    Forbidden:
+      description: 権限不足
