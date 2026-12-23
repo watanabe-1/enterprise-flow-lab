@@ -2,7 +2,7 @@
 
 [M01](https://github.com/watanabe-1/enterprise-flow-lab/issues/10) → [M02](https://github.com/watanabe-1/enterprise-flow-lab/issues/11) → [M03](https://github.com/watanabe-1/enterprise-flow-lab/issues/12) → [M04](https://github.com/watanabe-1/enterprise-flow-lab/issues/13) → [M05](https://github.com/watanabe-1/enterprise-flow-lab/issues/14) → [M06](https://github.com/watanabe-1/enterprise-flow-lab/issues/15)
 
-P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物流で使える商品属性を一意に保守し、後から更新者を追えるようにすること。以下は未実装。各行を独立したIssueとし、P1の技術・前提・発展課題は[実習ガイド](../curriculum/guide.md#p1)を引き継ぐ。Phase 1マイルストーンでM01はlearningとdocumentation、M02はdocumentation、M03〜M06はenhancementを使う。
+P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物流で使える商品属性を一意に保守し、後から更新者を追えるようにすること。以下の6件の検証結果は[移行レビュー](phase-1-review.md)、本人向けの発展課題は[実習ガイド](../curriculum/guide.md#p1)を参照する。
 
 |ID・前提|作業と成果物|完了条件|本人への問い|
 |---|---|---|---|
@@ -13,7 +13,7 @@ P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物�
 |M05・M04|変更・廃止と監査を同時に保存|競合時に上書きせず、監査失敗時も更新ゼロ|物理削除で失う情報は何か|
 |M06・M05|検索・登録・編集画面とPlaywrightの操作テスト|登録→検索→編集→廃止を再現しエラー時に入力保持|二重送信をどこで防ぐか|
 
-次に取引先、倉庫と棚番、組織・利用者、勘定科目・通貨・税・営業日を同様に分割。P2着手前に採番、承認、操作履歴を整える。
+[後続Issueと対応時期](phase-1-review.md#phase-2への引き継ぎ)に沿い、P2着手前に採番、承認、操作履歴を整える。
 
 M01の決定事項は[商品の識別と廃止](product.md)、M02の画面・テーブル・API契約は[基本設計](../specifications/product-design.md)を参照する。
 

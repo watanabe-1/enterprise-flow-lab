@@ -53,16 +53,16 @@
 |OpenAPI|契約|入力境界とエラーを共有|高|採用|1|商品登録|3.1.1|契約作成|参照・境界値・応答例|[設計](../specifications/product-design.md)|
 |Spring Security|認可|担当者と権限の照合|高|採用|1|商品操作|Boot BOM|使用中|401・403・201|[ADR 0009](../adr/0009-catalog-security.md)|
 |Keycloak|認証|担当者と権限の照合|高|採用|1|商品操作|26.8.4|使用中|5ロール|[ADR 0009](../adr/0009-catalog-security.md)|
-|OAuth 2.0|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|OpenID Connect（OIDC）|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|JWT|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|RBAC|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|OAuth 2.0|認証|担当者と権限の照合|高|採用|1|商品保守|P1|使用中|認可コードとPKCE|[検証](../requirements/phase-1-review.md)|
+|OpenID Connect（OIDC）|認証|担当者と権限の照合|高|採用|1|商品保守|P1|使用中|Keycloakログイン|[検証](../requirements/phase-1-review.md)|
+|JWT|認証|担当者と権限の照合|高|採用|1|商品保守|P1|使用中|Bearerの実HTTP検査|[検証](../requirements/phase-1-review.md)|
+|RBAC|認証|担当者と権限の照合|高|採用|1|商品保守|P1|使用中|5ロール実HTTP|[検証](../requirements/phase-1-review.md)|
 |SSO|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|SQLインジェクション対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|XSS対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|CSRF対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|シークレット管理|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|監査証跡|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|SQLインジェクション対策|安全性|不正入力・漏洩・改ざんの防止|高|採用|1|商品保守|P1|使用中|MyBatisバインド確認|[検証](../requirements/phase-1-review.md)|
+|XSS対策|安全性|不正入力・漏洩・改ざんの防止|高|採用|1|商品保守|P1|使用中|文字エスケープ|[検証](../requirements/phase-1-review.md)|
+|CSRF対策|安全性|不正入力・漏洩・改ざんの防止|高|採用|1|商品保守|P1|使用中|別オリジン403|[検証](../requirements/phase-1-review.md)|
+|シークレット管理|安全性|不正入力・漏洩・改ざんの防止|高|採用|1|商品保守|P1|使用中|生成・Git除外・Gitleaks|[検証](../requirements/phase-1-review.md)|
+|監査証跡|安全性|不正入力・漏洩・改ざんの防止|高|採用|1|商品保守|P1|使用中|履歴3件・失敗時ゼロ|[検証](../requirements/phase-1-review.md)|
 |Mockito|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |Testcontainers|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |Playwright|品質|実画面照合|高|採用|0|商品照会|未記録|使用中|Chromium通過|[検証手順](../development/quality.md)|

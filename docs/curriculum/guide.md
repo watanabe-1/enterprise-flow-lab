@@ -18,7 +18,7 @@
 
 ## P1
 
-**商品を安全に保守する**（前提はP0）
+**商品を安全に保守する**（前提はP0）。[操作実習](../development/products.md)と[検証記録](../requirements/phase-1-review.md)を参照する。
 
 - 業務で学ぶこと　商品コードの一意性、権限分離
 - 技術　OpenAPI、Bean Validation、Keycloak、Spring Security
