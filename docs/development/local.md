@@ -28,7 +28,7 @@ docker compose exec db psql -U flow -d flow -c "select version, success from fly
 ```
 
 - 初回はレジストリ、Maven Central、npmレジストリへの接続が必要。失敗時は最初に停止したサービスのログとポート競合を確認。既存ボリュームのパスワードは.env再生成では変わらない。元の値を復元する。ボリューム削除はデータを失うので行わない。
-- ソース変更後の再検証は `docker compose up -d --build --force-recreate --wait --wait-timeout 1200 backend frontend` と `node scripts/smoke.mjs`。初期商品の存在を検査するためP1のデータ更新導入時には独立テストDBと別のヘルスチェックへ切り替える。
+- ソース変更後の再検証は `docker compose up -d --build --force-recreate --wait --wait-timeout 1200 backend frontend` と `node scripts/smoke.mjs`。開発DBでは有効品の一覧を照合する。初期5件の固定検査は検証専用DBで行う。
 - 画面に取得失敗が出たらAPIを直接照会し、続いてDBの件数と履歴を調べる。停止時の練習は `docker compose stop backend`、画面再読込、`docker compose start backend` の順。再起動でverifyが再実行される。
 - Flywayはバックエンドの起動で実行する。変更は新しい版のSQLに追加し、空DBと既存DBで履歴を照合する。チェックサム不一致では適用時の原本とGit差分を確認し、履歴の強制修復を避ける。
 - ブラウザ起動に失敗したらcompose.yamlのPlaywrightイメージとfrontend/package.jsonの版を確認する。更新は同時に行い、依存固定後に `node scripts/verify.mjs integration` を再実行する。

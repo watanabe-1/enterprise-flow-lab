@@ -28,7 +28,7 @@ node scripts/smoke.mjs
 2. [初期の商品照会仕様](docs/specifications/catalog.md) → [商品マスタ設計](docs/specifications/product-design.md) → [権限表](docs/adr/0009-catalog-security.md) → [開発・Dev Containers・障害対応](docs/development/local.md)
 3. [ロードマップ](ROADMAP.md) → [Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md) → [実習ガイド](docs/curriculum/guide.md) → [Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md) → [Phase 1の課題 M01](docs/requirements/backlog.md)
 4. [設計判断](docs/adr/0001-foundation.md) → [バージョン・ライセンス候補](docs/technologies/selection.md) → [技術管理表](docs/technologies/register.md)
-5. [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
+5. [商品マスタの操作実習](docs/development/products.md) → [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
 6. [開発ツールの管理方針](docs/adr/0002-tool-version-management.md) と [Dockerの定期更新方針](docs/adr/0003-container-updates.md)、[Bunの採用方針](docs/adr/0004-bun.md)、[更新手順](docs/development/tool-versions.md)
 
 ## 変更の検証
