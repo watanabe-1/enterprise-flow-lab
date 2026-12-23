@@ -111,3 +111,226 @@ td span {
     padding: 12px 6px;
   }
 }
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+.login a {
+  padding: 9px 16px;
+  cursor: pointer;
+  background: white;
+  border: 1px solid #bbcdd9;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+button:hover {
+  background: #edf5f8;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #247bb8;
+  outline-offset: 3px;
+}
+.primary,
+.login a {
+  background: #00695d;
+  border-color: #00695d;
+  color: white;
+  text-decoration: none;
+}
+.primary:hover,
+.login a:hover {
+  background: #00554b;
+}
+.danger {
+  color: #ae331d;
+  border-color: #c77262;
+}
+header button {
+  background: transparent;
+  color: white;
+  border-color: #6e8595;
+  font-weight: 400;
+  padding: 5px 11px;
+}
+header button:hover {
+  background: #24455d;
+}
+header div,
+.intro,
+.toolbar,
+.actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header span {
+  margin-left: auto;
+}
+.readonly {
+  color: #456076;
+  border: 1px solid #cddce6;
+  border-radius: 20px;
+  padding: 3px 14px;
+}
+.toolbar {
+  background: #fbfcfe;
+  border-bottom: 1px solid #dae4ed;
+  padding: 20px 3%;
+  font-size: 14px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1;
+  font-weight: 600;
+}
+.search input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 370px;
+  font-weight: 400;
+}
+input:not([type="checkbox"]),
+select {
+  border: 1px solid #abbfcd;
+  border-radius: 6px;
+  background: white;
+  padding: 9px 12px;
+}
+input[type="checkbox"] {
+  accent-color: #00695d;
+  vertical-align: middle;
+  width: 17px;
+  height: 17px;
+}
+.sku {
+  border: none;
+  padding: 4px;
+  background: transparent;
+}
+.sku code {
+  color: #00695d;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+td:nth-child(2),
+dd {
+  overflow-wrap: anywhere;
+}
+td:last-child {
+  white-space: nowrap;
+}
+tbody tr:hover {
+  background: #f5fbfb;
+}
+.empty {
+  padding: 20px 3%;
+}
+[role="status"]:not(:empty) {
+  margin-bottom: 16px;
+  background: #d9f5ed;
+  border-radius: 6px;
+  padding: 12px 18px;
+  color: #00554b;
+}
+dialog {
+  color: inherit;
+  border: none;
+  border-radius: 14px;
+  width: min(92%, 490px);
+  padding: 26px;
+  box-shadow: 0 20px 90px #102c463d;
+}
+dialog::backdrop {
+  background: #112f4570;
+}
+dialog h2 {
+  font-size: 22px;
+  margin: 0 0 22px;
+}
+dialog label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+dialog input,
+dialog select {
+  font-weight: 400;
+  min-width: 0;
+}
+dialog small {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #52687a;
+}
+dl {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 10px;
+  background: #f5f8fb;
+  padding: 16px;
+  border-radius: 6px;
+}
+dd {
+  margin: 0;
+}
+dt {
+  color: #52687a;
+}
+.actions {
+  border-top: 1px solid #dfe7ec;
+  padding-top: 18px;
+  gap: 8px;
+}
+.actions button:first-child {
+  margin-right: auto;
+}
+.login {
+  max-width: 430px;
+  background: white;
+  border-radius: 12px;
+  margin: 16vh auto 0;
+  border-top: 5px solid #00695d;
+  padding: 40px;
+  box-shadow: 0 18px 65px #16344c12;
+}
+.login a {
+  display: block;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  header span {
+    display: none;
+  }
+  main {
+    padding: 24px 0;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .actions button {
+    padding: 8px;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .search {
+    display: grid;
+  }
+  .search input {
+    width: 100%;
+  }
+}

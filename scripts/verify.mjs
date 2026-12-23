@@ -40,7 +40,7 @@ function integration() {
   compose("exec", "-T", "backend", "cat", "target/site/jacoco/jacoco.csv");
   compose("exec", "-T", "frontend", "bun", "audit", "--audit-level=high");
   script("catalog-proof");
-  compose("run", "--rm", "--no-deps", "e2e");
+  script("browser");
 }
 
 const command = process.argv[2] ?? "all";
