@@ -1,6 +1,6 @@
 # ADR 0003　Dockerイメージの定期更新
 
-2026-12-24　ローカル設定に採用。GitHub上でのPR作成は未確認。
+2026-12-24　採用。[GitHub上の更新PR](https://github.com/watanabe-1/enterprise-flow-lab/pull/4)で検出と互換性検査を確認。
 
 ## 背景と判断
 

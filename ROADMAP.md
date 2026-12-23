@@ -1,10 +1,10 @@
 # ロードマップ
 
-現在は Phase 0 のローカル基盤まで。Bun・aqua導入済み。[週次更新](docs/development/tool-versions.md)はGitHub上で初回動作を確認する。学習完了は本人が実習後に記録する。日程は固定せず、次の出口条件を満たして進む。
+現在はPhase 0の開発基盤を整備中。商品照会の初回CIとDependabotの初回実行は確認済み。[Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md)に沿って残課題を確認する。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|
-|0|[再現できる商品照会](docs/curriculum/guide.md#p0)|初期5件が一致し再起動しても増えない|
+|0|[再現できる商品照会](docs/curriculum/guide.md#p0)|新規環境から商品照会を再現し、変更をローカルとCIで検証できる。[移行レビュー](docs/requirements/phase-0-goal.md#phase-1への移行レビュー)で判定する|
 |1|[商品を安全に保守する](docs/curriculum/guide.md#p1)|重複409、権限不足403、成功時のみ履歴1件|
 |2|[入荷から出荷を追う](docs/curriculum/guide.md#p2)|残1個に2件同時要求で成功1件、履歴から残数再現|
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|会計演習の残高に一致、再送しても二重計上ゼロ|

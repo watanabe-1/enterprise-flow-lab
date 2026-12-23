@@ -6,6 +6,8 @@
 
 **再現できる商品照会**（前提はJava・SQLの読解）
 
+以下は代表実習の完了条件。開発基盤全体の進捗は[Phase 0の目標と完了条件](../requirements/phase-0-goal.md)で確認する。
+
 - 業務で学ぶこと　SKUと追跡単位
 - 技術　Compose、Next.js、Spring MVC、MyBatis、Flyway
 - 実装手順　起動→SQLとJSONを照合→HTMLを確認

@@ -1,6 +1,6 @@
 # ツールのバージョン管理と更新
 
-[ホストのCLI管理](../adr/0002-tool-version-management.md)・[Docker更新](../adr/0003-container-updates.md)・[Bun採用](../adr/0004-bun.md)を参照。GitHub上の初回実行は未確認。
+[ホストのCLI管理](../adr/0002-tool-version-management.md)・[Docker更新](../adr/0003-container-updates.md)・[Bun採用](../adr/0004-bun.md)を参照。初回の5ジョブは実行済み。[更新の判断例](releases.md)も確認する。
 
 ## ローカルの準備
 
