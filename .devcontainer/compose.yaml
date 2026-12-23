@@ -1,0 +1,21 @@
+services:
+  workspace:
+    build:
+      context: .devcontainer
+      target: workspace
+    volumes:
+      - .:/workspace
+      - maven:/root/.m2
+      - devbunmodules:/workspace/frontend/node_modules
+      - devnext:/workspace/frontend/.next
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+      NEXT_TELEMETRY_DISABLED: "1"
+    command: ["sleep", "infinity"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  devbunmodules:
+  devnext:

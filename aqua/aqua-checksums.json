@@ -1,0 +1,104 @@
+{
+  "checksums": [
+    {
+      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_linux_amd64.tar.gz",
+      "checksum": "3FF57EE1D323CF8CCB836F8FA4E59B9490AEC0EBF596478E90F2DDD796BBB270",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/cli/cli/v2.107.0/gh_2.107.0_windows_amd64.zip",
+      "checksum": "C3614688F33174151507C695FECDCF6CB66455106A6C6BCD765D6B1EF71C2135",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/openai/codex/rust-v0.178.0/codex-package-x86_64-pc-windows-msvc.tar.gz",
+      "checksum": "B46485BDA8F31D2368E59F6AFAB21DACC0497B2324C72C64ED36E3CBC017BA64",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/openai/codex/rust-v0.178.0/codex-package-x86_64-unknown-linux-musl.tar.gz",
+      "checksum": "493626D618BA486C9322D273F475D28AB55D45301C4827F148B702A39377A84D",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/oven-sh/bun/bun-v1.4.5/bun-linux-x64.zip",
+      "checksum": "94559B3B528995A49452F9F2404CEC74F2EFD7D06E0A000A8CD214B02C3666EB",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/oven-sh/bun/bun-v1.4.5/bun-windows-x64.zip",
+      "checksum": "815AB45EC7F549ABF87E6869584B506EAB088E24225683957B7E150B47D6DE30",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/reviewdog/reviewdog/v0.21.3/reviewdog_0.21.3_Linux_x86_64.tar.gz",
+      "checksum": "7029C2FAF54E1237454CAE8F1ADF876C965B3D13D054F1A392206459091AF4A1",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/reviewdog/reviewdog/v0.21.3/reviewdog_0.21.3_Windows_x86_64.tar.gz",
+      "checksum": "055EF6DB0CBE744A118FC67E6F5927CBE1F2E7B4D60AB2A68934D8492FF1569A",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/rhysd/actionlint/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+      "checksum": "8ACA8DB96F1B94770F1B0D72B6DDDCB1EBB8123CB3712530B08CC387B349A3D8",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/rhysd/actionlint/v1.7.12/actionlint_1.7.12_windows_amd64.zip",
+      "checksum": "6E7241B51E6817EA6A047693D8E6FED13B31819C9A0DD6C5A726E1592D22F6E9",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/ghalint/v1.6.0/ghalint_1.6.0_linux_amd64.tar.gz",
+      "checksum": "EDA1AF79C1A4A31C2DE5831CD1333AD582FA6FA72015F8E9C1C4525D550C1D35",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/ghalint/v1.6.0/ghalint_1.6.0_windows_amd64.zip",
+      "checksum": "9119FAAB7BAD322F1FE3895DA456846D780E84CC5E98405493B8E86AE03F215F",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/pinact/v5.0.2/pinact_linux_amd64.tar.gz",
+      "checksum": "7F003D8F51E984C2264D2009D430E3E0E87AE404A0E2DC2A9A277B0F731BF5B7",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/suzuki-shunsuke/pinact/v5.0.2/pinact_windows_amd64.zip",
+      "checksum": "ABDA382F54A28994E6C7AA220229D5077309DEF0666BFFE0D8D35852BBA54B14",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/zizmorcore/zizmor/v1.33.1/zizmor-x86_64-pc-windows-msvc.zip",
+      "checksum": "F02EBEEDF651DA468B4DE19D31F0609050AF74E11BE41DC46D82E355CF44F68B",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/zizmorcore/zizmor/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
+      "checksum": "3E6A301C7A820A2501915F5A9DE8C0486DA82BDEC7965F068477538A98743D43",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "http/nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+      "checksum": "DDE10A3A9DC4B3A942ECD0AEF322DD9ED3AD869EEBE7988CFBA8101EFD6EA937",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "http/nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+      "checksum": "97CDE0E6F2BFC44422CDB37EA507CA06F257B8BD70852EE532D44684E46561FC",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "http/unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-musl.tar.gz",
+      "checksum": "88493A09F6C2E5C1D9606B96A8920C09645CEF911C90C3A09EF37C9613D3D3F0",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.610.0/registry.yaml",
+      "checksum": "3BC9BF3A95178037F6DE3FC935A76184B68EF3CF96FB91F49F360F44B4E1E958",
+      "algorithm": "sha256"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+**/target/
+**/node_modules/
+**/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.log
+.idea/
+.vscode/
+.DS_Store
+*.pem
+*.key
+*.p12
+.aws/
+.codex/

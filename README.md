@@ -1,0 +1,47 @@
+# Enterprise Flow Lab
+
+[![CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml)
+
+WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。
+
+**Phase 0 で動くのは商品マスタの参照のみ。** PostgreSQLに架空商品5件を登録し、MyBatisとSpring MVCを経由してNext.jsの日本語画面に表示する。更新、認証、入出庫、自動仕訳、分析は後続の実習。個人PCでのみ使い、実データは投入しない。
+
+## 起動
+
+Linuxコンテナを実行できるDockerとCompose v2以降、スクリプト用のNode.js 24を用意する。ホストで開発する場合は[手順](docs/development/tool-versions.md)に従い、aquaでNode.jsとBunを揃える。Java・Maven・PostgreSQLのホスト導入は不要。初回は依存の取得に数分かかる。
+
+```sh
+# 初回のみ。すでに .env がある場合は省略
+node scripts/init.mjs
+
+docker compose up -d --build --wait --wait-timeout 1200
+node scripts/smoke.mjs
+```
+
+[商品マスタ](http://127.0.0.1:3000) と [商品API](http://127.0.0.1:8080/api/products) を開く。初期データでは個品管理3件・数量管理2件。起動時にFlyway、JUnit実DBテスト、型検査、Next.jsビルドを実行し、最後のスクリプトでAPIと画面を突合する。停止は `docker compose down`。DBは名前付きボリュームに残る。ローカルの.envを保管する。
+
+## 読む順番
+
+1. [会社と業務ルール](docs/business/company.md) → [業務連携・ER図](docs/architecture/overview.md) → [取引から試算表まで](docs/accounting/policy.md)
+2. [商品照会仕様](docs/specifications/catalog.md) → [開発・Dev Containers・障害対応](docs/development/local.md)
+3. [ロードマップ](ROADMAP.md) → [実習ガイド](docs/curriculum/guide.md) → [最初の課題 M01](docs/requirements/backlog.md)
+4. [設計判断](docs/adr/0001-foundation.md) → [バージョン・ライセンス候補](docs/technologies/selection.md) → [技術管理表](docs/technologies/register.md)
+5. [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
+6. [開発ツールの管理方針](docs/adr/0002-tool-version-management.md) と [Dockerの定期更新方針](docs/adr/0003-container-updates.md)、[Bunの採用方針](docs/adr/0004-bun.md)、[更新手順](docs/development/tool-versions.md)
+
+## リポジトリ
+
+|場所|内容|
+|---|---|
+|frontend/app|Next.js App Router、表示とAPI取得|
+|backend/src/main|Java業務モジュール、設定、Flyway SQL|
+|backend/src/test|実HTTP・PostgreSQL結合テスト|
+|compose.yaml、.devcontainer|通常起動と開発用ワークスペース|
+|scripts、.github/workflows|ローカル初期化、疎通確認、GitHub Actions|
+|docs|業務、要件、仕様、設計判断、会計演習、技術と学習記録|
+
+バッチ、BFF、データパイプライン、インフラ、検証SQL、横断テスト、ベンチマーク、比較実験の独立ディレクトリは最初の成果物と一緒に追加する。
+
+## ライセンス
+
+コードと自作教材には[MIT License](LICENSE)を適用する。第三者のソフトウェアは各ライセンスに従う。

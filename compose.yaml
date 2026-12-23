@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: flow
+      POSTGRES_DB: flow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U flow -d flow"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    image: maven:3.9.11-eclipse-temurin-21
+    working_dir: /workspace/backend
+    volumes:
+      - ./backend/src:/workspace/backend/src:ro
+      - ./backend/pom.xml:/workspace/backend/pom.xml:ro
+      - maven:/root/.m2
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+    command: ["sh", "-ec", "mvn -B -ntp clean verify && java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar"]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/products"]
+      interval: 5s
+      timeout: 4s
+      start_period: 8m
+      retries: 6
+
+  frontend:
+    build:
+      context: .devcontainer
+      target: frontend
+    working_dir: /workspace/frontend
+    volumes:
+      - ./frontend:/workspace/frontend
+      - bunmodules:/workspace/frontend/node_modules
+      - next:/workspace/frontend/.next
+    environment:
+      API_URL: http://backend:8080
+      NEXT_TELEMETRY_DISABLED: "1"
+    command: ["sh", "-ec", "bun install --frozen-lockfile && bun run typecheck && bun run build && exec bun run start"]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(async r => process.exit(r.ok && (await r.text()).includes('PH-001') ? 0 : 1))"]
+      interval: 10s
+      timeout: 6s
+      start_period: 5m
+      retries: 3
+
+volumes:
+  pgdata:
+  maven:
+  bunmodules:
+  next:

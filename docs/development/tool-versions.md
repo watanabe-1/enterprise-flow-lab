@@ -1,0 +1,72 @@
+# ツールのバージョン管理と更新
+
+[ホストのCLI管理](../adr/0002-tool-version-management.md)・[Docker更新](../adr/0003-container-updates.md)・[Bun採用](../adr/0004-bun.md)を参照。GitHub上の初回実行は未確認。
+
+## ローカルの準備
+
+通常のCompose起動ではBunをコンテナに同梱する。ホストでも開発する場合は[aqua](https://aquaproj.github.io/)を導入し、aquaのbinをPATHの先頭に置く。今回の検証版は2.66.6。Windows x64とLinux x64のチェックサムを収録している。ほかの環境ではDev Containerを使うか、対象を確認してチェックサムを追加する。
+
+```sh
+# ルートで実行。最初にaqua/aqua.yamlとチェックサムを確認
+aqua install
+node --version
+bun --version
+# READMEの手順で.envを作成した後
+node scripts/check-images.mjs
+```
+
+PowerShellでは `Get-Command node,bun` で解決先を確認する。バージョンはDockerfileのタグと揃える。CIでもaqua-installerで両CLIを準備する。Java・Maven・PostgreSQLはDockerで管理する。
+
+## aquaで管理するCLI
+
+[rpc4nextの構成](https://github.com/watanabe-1/rpc4next/blob/070cea3149305d6eec638c3474e6881bf5eeac64/aqua/aqua.yaml)の9ツールを採用。Node.jsはDockerと同じ24系、標準レジストリは既存の版を維持した。正確な指定は[aqua.yaml](../../aqua/aqua.yaml)を参照。チェックサムは当プロジェクトで生成した。
+
+|ツール|用途|CIでの利用|
+|---|---|---|
+|Node.js・Bun|スクリプト、依存管理、画面ビルド|使用|
+|gh|リポジトリ・PR・CI管理|ローカル|
+|Codex CLI|仕様調査・開発支援|ローカル、認証・利用条件は別途確認|
+|actionlint|ワークフローの構文・式検査|使用|
+|ghalint|ジョブの権限やタイムアウト検査|使用|
+|zizmor|Actionsの安全性検査|オフライン|
+|pinact|外部アクションのコミットSHA固定確認|オフライン|
+|reviewdog|静的解析結果の表示・レビュー支援|ローカル、PRへの自動投稿なし|
+
+追加7ツールについて、GitHubのライセンス表示はCodex CLIがApache-2.0、ほか6件がMIT。バイナリの再配布はしない。CIでは利用する6ツールだけを指定する。
+
+## 週次の更新対象
+
+[Dependabot設定](../../.github/dependabot.yml)をデフォルトブランチに追加すると初回確認が始まる。通常更新は日本時間の毎週月曜9時を指定し、メジャー更新を除外する。GitHub上で5種類のジョブを確認する。自動マージは設定していない。
+
+|更新対象|設定の原本|レビュー項目|
+|---|---|---|
+|docker-compose と docker（同一PR）|compose.yaml、.devcontainer/Dockerfile|PostgreSQLの移行要否、MavenとJDK、Node.js・Bunとaquaの同期|
+|bun|frontend/package.json と bun.lock|Next.jsとReactの互換性、依存スクリプト、ロック差分|
+|maven|backend/pom.xml|Spring Boot親POM、MyBatis、Flyway、実DBテスト|
+|github-actions|.github/workflows|アクションの変更点、権限、ランナーとの互換性|
+
+CIではBunの高深刻度以上の監査、型検査、ビルド、実DBテストと疎通を実施する。定期PRと脆弱性通知は別に扱う。aqua本体の入力値と標準レジストリのrefは月次で手動確認する。Renovateとの重複運用は行わない。
+
+## Dockerイメージの定期更新
+
+複合タグの判定には限界がある。DBメジャー移行はバックアップ・別環境での復元を伴う個別課題とする。同じタグの再公開を追跡するにはダイジェスト固定を検討する。
+
+Node.js・Bunのイメージ変更時はDependabotがaquaの指定を更新しない。バージョンがずれたPRはCIが失敗する。PRの作業ブランチでDockerfileの変更を確認したうえで次を実行する。
+
+```sh
+node scripts/sync-aqua.mjs
+# aqua/aqua.yaml と aqua/aqua-checksums.json の差分をレビュー
+aqua install
+node scripts/check-images.mjs
+```
+
+同期は現在の2ツール専用。aqua更新時は未使用のチェックサムも整理する。両ファイルを同じ変更に含める。通常の開発で検証エラーを回避するためにチェックサムを更新しない。
+
+```sh
+docker compose pull db backend
+docker compose up -d --build --wait --wait-timeout 1200
+docker compose exec -T frontend bun audit
+node scripts/smoke.mjs
+```
+
+Dev Containerも再ビルドする。既存DBの検証と空DBのCI結果を照合し、手動でマージする。問題があれば対象設定を前版に戻して再検証する。DB変更を伴う場合は事前に検証した復元手順を使う。

@@ -1,0 +1,153 @@
+# 技術管理表
+
+優先度は初期の学習順。採用は中核、予定は段階導入、比較・検証は独立演習。学習状況は本人が記録し、実装から習得を推定しない。結果欄は対象シナリオに限る。運用のヘルスチェックとタイムアウトはP0で簡易設定済み、障害試験はP9。検証時は結果に測定記録へのリンクを追加する。
+
+|技術|分類|目的|優先|方針|Phase|業務|学習|実装|結果|教材|
+|---|---|---|---|---|---:|---|---|---|---|---|
+|TypeScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|JavaScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Next.js|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|React|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Node.js|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Java|API|HTTPからSQLまでの責務分担|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Spring Boot|API|HTTPからSQLまでの責務分担|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Spring MVC|API|HTTPからSQLまでの責務分担|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|REST API|API|HTTPからSQLまでの責務分担|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|JSON|API|HTTPからSQLまでの責務分担|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|SQL|永続化|制約と明示SQL、版管理|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|MyBatis|永続化|制約と明示SQL、版管理|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|PostgreSQL|永続化|制約と明示SQL、版管理|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Flyway|永続化|制約と明示SQL、版管理|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|JDBC|永続化|制約と明示SQL、版管理|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Maven|環境|同一手順でビルドと起動|高|採用|0|全機能|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Bun|環境|依存固定・スクリプト実行・監査|高|採用|0|商品照会|未記録|使用中|ビルド・監査通過|[ADR 0004](../adr/0004-bun.md)|
+|npm|環境|互換性調査|低|例外のみ|0|独立検証|未記録|通常利用終了|Bunに移行|[ADR 0004](../adr/0004-bun.md)|
+|Docker|環境|同一手順でビルドと起動|高|採用|0|全機能|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|aqua|環境|ホストとCIのCLIバージョンを統一|高|採用|0|開発スクリプト|未記録|使用中|Windowsで2ツール確認|[ADR 0002](../adr/0002-tool-version-management.md)|
+|Dependabot|環境|Docker・Bun・Maven・Actions定期更新PR|高|採用|0|開発環境|未記録|設定済|スキーマ確認、GitHub未実行|[ADR 0003](../adr/0003-container-updates.md)|
+|Docker Compose|環境|同一手順でビルドと起動|高|採用|0|全機能|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Dev Containers|環境|開発環境共有|高|設定|0|全機能|未記録|設定済|CLI構成確認|[P0](../curriculum/guide.md#p0)|
+|Git|開発|差分管理と継続検証|高|採用|0|全機能|未記録|使用中|規約テスト|[ADR 0005](../adr/0005-github-flow.md)|
+|GitHub|開発|PRとブランチ保護|高|採用|0|全機能|未記録|使用中|リポジトリ作成|[ADR 0005](../adr/0005-github-flow.md)|
+|GitHub Actions|開発|差分管理と継続検証|高|採用|0|全機能|未記録|設定済|[実行履歴](https://github.com/watanabe-1/enterprise-flow-lab/actions)|[P0](../curriculum/guide.md#p0)|
+|gh|開発|GitHub操作|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|Codex CLI|開発|AI開発支援|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|reviewdog|開発|レビュー支援|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|actionlint|開発|構文検査|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|ghalint|開発|CI規約|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|zizmor|開発|CI安全性|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|pinact|開発|SHA固定|高|採用|0|全機能|未記録|設定済|起動確認|[ツール](../development/tool-versions.md)|
+|JUnit|品質|実DBと応答を照合|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|APIテスト|品質|実DBと応答を照合|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|結合テスト|品質|実DBと応答を照合|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|スモークテスト|品質|実DBと応答を照合|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
+|Markdown|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|Mermaid|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|ADR|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|AI駆動開発|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|Codex|記録|業務図と判断の履歴|高|採用|0|全機能|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|モジュラーモノリス|設計|変更範囲を局所化|高|採用|0|商品照会|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|レイヤードアーキテクチャ|設計|変更範囲を局所化|高|採用|0|商品照会|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
+|Bean Validation|契約|入力境界とエラーを共有|高|予定|1|商品登録|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|OpenAPI|契約|入力境界とエラーを共有|高|予定|1|商品登録|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Spring Security|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Keycloak|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|OAuth 2.0|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|OpenID Connect（OIDC）|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|JWT|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|RBAC|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|SSO|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|SQLインジェクション対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|XSS対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|CSRF対策|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|シークレット管理|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|監査証跡|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Mockito|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Testcontainers|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Playwright|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|単体テスト|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|E2Eテスト|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|静的解析|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|自動フォーマット|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|コードレビュー|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Docusaurus|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|GitHub Pages|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|DDD|設計|複雑な状態遷移の分離|高|検証|2|受注・引当|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|クリーンアーキテクチャ|設計|複雑な状態遷移の分離|高|検証|2|受注・引当|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|ヘキサゴナルアーキテクチャ|設計|複雑な状態遷移の分離|高|検証|2|受注・引当|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|トランザクション管理|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|排他制御|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|分離レベル|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|デッドロック|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|冪等性|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|データ整合性|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|正規化|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
+|複式簿記|会計|伝票と元帳の突合|高|予定|3|仕訳生成|未記録|未着手|未検証|[P3](../curriculum/guide.md#p3)|
+|移動平均法|会計|伝票と元帳の突合|高|予定|3|仕訳生成|未記録|未着手|未検証|[P3](../curriculum/guide.md#p3)|
+|個別法|会計|伝票と元帳の突合|高|予定|3|仕訳生成|未記録|未着手|未検証|[P3](../curriculum/guide.md#p3)|
+|Spring Batch|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
+|CSV|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
+|並列処理|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
+|オブジェクトストレージ|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
+|NestJS|連携|集約APIの費用対効果|中|検証|5|受注照会|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|BFF|連携|集約APIの費用対効果|中|検証|5|受注照会|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|Apache Kafka|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|イベント駆動アーキテクチャ|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|Outboxパターン|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|リトライ|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|デッドレターキュー|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|Apache Beam|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|Apache Flink|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|Amazon S3|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|S3互換ストレージ|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
+|CQRS|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
+|需要予測|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
+|ABC分析|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
+|KPI|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
+|S&OP|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
+|Linux|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|Bash|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|Shell Script|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|仮想マシン（VM）|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|Kubernetes|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|オブザーバビリティ|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|RHEL系Linux|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|MIRACLE LINUX|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|Podman|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|OpenShift|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|GitLab|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|GitLab CI/CD|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|Jenkins|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|Concourse|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|GitOps|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|Argo CD|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|Harbor|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|セキュリティスキャン|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|デプロイ自動化|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|ロールバック|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|Oracle Database|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|PL/SQL|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|Microsoft SQL Server|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|Spring Data JPA|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|Gradle|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|負荷テスト|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|JVM|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|GC|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|メモリ管理|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|マルチスレッド|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|コネクションプール|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|SQL実行計画|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|インデックス設計|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|SQL最適化|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|パーティショニング|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|N+1問題|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|バルク処理|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|ページネーション|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|キャッシュ|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|バックアップ・リストア|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|フェイルオーバー|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|災害復旧（DR）|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|タイムアウト|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|ヘルスチェック|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|マイクロサービス|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|未検証|[P10](../curriculum/guide.md#p10)|
+|Sagaパターン|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|未検証|[P10](../curriculum/guide.md#p10)|
