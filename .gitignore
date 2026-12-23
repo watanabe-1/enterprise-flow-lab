@@ -15,3 +15,6 @@ frontend/next-env.d.ts
 *.p12
 .aws/
 .codex/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/

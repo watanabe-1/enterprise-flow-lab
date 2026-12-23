@@ -4,10 +4,10 @@ type Product = { sku: string; name: string; serialized: boolean };
 
 async function getProducts(): Promise<Product[] | null> {
   try {
-    const response = await fetch(
-      `${process.env.API_URL ?? "http://localhost:8080"}/api/products`,
-      { cache: "no-store", signal: AbortSignal.timeout(4000) },
-    );
+    const response = await fetch(`${process.env.API_URL ?? "http://localhost:8080"}/api/products`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
     if (response.ok) return await response.json();
     console.error("Catalog HTTP status", response.status);
   } catch (error) {
@@ -20,7 +20,12 @@ export default async function Home() {
   const products = await getProducts();
   return (
     <>
-      <header><div><strong>Enterprise Flow Lab</strong><span>青環デバイス商事</span></div></header>
+      <header>
+        <div>
+          <strong>Enterprise Flow Lab</strong>
+          <span>青環デバイス商事</span>
+        </div>
+      </header>
       <main>
         <small>MASTER DATA　/　01</small>
         <h1>商品マスタ</h1>
@@ -29,18 +34,32 @@ export default async function Home() {
           <p role="alert">商品を取得できません。API の起動を確認して再読み込みしてください。</p>
         ) : (
           <section>
-            <h2>商品一覧 <span>{products.length} 件</span></h2>
+            <h2>
+              商品一覧 <span>{products.length} 件</span>
+            </h2>
             <table aria-label="商品一覧">
-              <thead><tr><th>SKU</th><th>商品名</th><th>管理方法</th></tr></thead>
-              <tbody>{products.map(({ sku, name, serialized }) => (
-                <tr key={sku}>
-                  <td><code>{sku}</code></td>
-                  <td>{name}</td>
-                  <td><span className={serialized ? "serial" : "bulk"}>
-                    {serialized ? "個品管理" : "数量管理"}
-                  </span></td>
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>商品名</th>
+                  <th>管理方法</th>
                 </tr>
-              ))}</tbody>
+              </thead>
+              <tbody>
+                {products.map(({ sku, name, serialized }) => (
+                  <tr key={sku}>
+                    <td>
+                      <code>{sku}</code>
+                    </td>
+                    <td>{name}</td>
+                    <td>
+                      <span className={serialized ? "serial" : "bulk"}>
+                        {serialized ? "個品管理" : "数量管理"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
             {!products.length && <p>登録された商品はありません。</p>}
           </section>

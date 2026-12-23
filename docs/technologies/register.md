@@ -65,12 +65,19 @@
 |監査証跡|安全性|不正入力・漏洩・改ざんの防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |Mockito|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |Testcontainers|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|Playwright|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|単体テスト|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|E2Eテスト|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|静的解析|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|自動フォーマット|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|コードレビュー|品質|更新と権限の回帰防止|高|予定|1|マスタ保守|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Playwright|品質|実画面照合|高|採用|0|商品照会|未記録|使用中|Chromium通過|[検証手順](../development/quality.md)|
+|単体テスト|品質|異常系切り分け|高|採用|0|商品照会|未記録|使用中|4例通過|[検証手順](../development/quality.md)|
+|E2Eテスト|品質|表示の回帰防止|高|採用|0|商品照会|未記録|使用中|再読込を確認|[検証手順](../development/quality.md)|
+|静的解析|品質|型とCI検査|高|採用|0|商品照会|未記録|使用中|型検査・Actions検査|[検証手順](../development/quality.md)|
+|自動フォーマット|品質|コード整形|高|採用|0|商品照会|未記録|使用中|再整形差分なし|[検証手順](../development/quality.md)|
+|コードレビュー|品質|仕様・差分照合|高|採用|0|商品照会|未記録|使用中|差分点検|[検証手順](../development/quality.md)|
+|Prettier|品質|画面・JS整形|高|採用|0|商品照会|未記録|使用中|ローカル通過|[検証手順](../development/quality.md)|
+|prettier-plugin-java|品質|Java整形|高|採用|0|商品照会|未記録|使用中|ローカル通過|[検証手順](../development/quality.md)|
+|JaCoCo|品質|実行行の確認|高|採用|0|商品照会|未記録|使用中|CSV生成|[検証手順](../development/quality.md)|
+|Bun Test|品質|サーバー描画の単体検証|高|採用|0|商品照会|未記録|使用中|4例通過|[検証手順](../development/quality.md)|
+|Gitleaks|品質|秘密情報の混入防止|高|採用|0|商品照会|未記録|使用中|架空文字列で検出|[検証手順](../development/quality.md)|
+|Trivy|品質|OS脆弱性の把握|高|採用|0|商品照会|未記録|使用中|3サービス検査|[検証手順](../development/quality.md)|
+|EditorConfig|品質|編集設定の共有|高|採用|0|商品照会|未記録|使用中|設定済|[検証手順](../development/quality.md)|
 |Docusaurus|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |GitHub Pages|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |DDD|設計|複雑な状態遷移の分離|高|検証|2|受注・引当|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|

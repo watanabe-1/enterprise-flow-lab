@@ -28,31 +28,17 @@ jobs:
             ghalint
             zizmor
             pinact
-      - name: Check repository rules and workflows
-        run: |
-          node --test scripts/git-policy.test.mjs
-          actionlint
-          ghalint run
-          pinact run --fix=false --no-api
-          zizmor --offline .github/workflows
       - name: Check branch and PR title
         if: github.event_name == 'pull_request'
         run: node scripts/git-policy.mjs pr
-      - name: Prepare local database
-        run: |
-          node scripts/init.mjs
-          docker compose config --quiet
-      - name: Check shared images and build the development workspace
-        run: |
-          node scripts/check-images.mjs
-          docker compose -f compose.yaml -f .devcontainer/compose.yaml build workspace
-      - name: Run PostgreSQL integration tests, type check and build
-        run: docker compose up -d --build --wait --wait-timeout 1200
-      - name: Audit frontend dependencies
-        run: docker compose exec -T frontend bun audit --audit-level=high
-      - name: Compare API and rendered catalog
-        run: node scripts/smoke.mjs
-      - if: failure()
-        run: docker compose logs --tail 100
-      - if: always()
-        run: docker compose down
+      - name: Check formatting, docs, workflows, secrets, types and unit tests
+        run: node scripts/verify.mjs fast
+      - name: Build and test PostgreSQL, API, frontend and Chromium
+        id: integration
+        run: node scripts/verify.mjs integration
+      - name: Scan operating system packages in application images
+        run: node scripts/verify.mjs images
+      - if: failure() && steps.integration.outcome == 'failure'
+        run: node scripts/verify.mjs logs
+      - if: always() && steps.integration.outcome != 'skipped'
+        run: node scripts/verify.mjs down

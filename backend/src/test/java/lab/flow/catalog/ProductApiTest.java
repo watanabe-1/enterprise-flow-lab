@@ -14,25 +14,35 @@ import org.springframework.web.client.RestClient;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ProductApiTest {
-    @Test
-    @Transactional
-    void rejectsBlankName(@Autowired JdbcTemplate jdbc) {
-        assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO product (sku, name, serialized) VALUES (?, ?, ?)",
-                "TEST-001", "   ", false))
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("product_name_check");
-    }
 
-    @Test
-    void readsAllProductsInSkuOrder(@LocalServerPort int port, @Autowired JdbcTemplate jdbc) {
-        Product[] products = RestClient.create().get()
-                .uri("http://localhost:" + port + "/api/products")
-                .retrieve().body(Product[].class);
-        assertThat(products)
-                .hasSize(jdbc.queryForObject("SELECT count(*) FROM product", Integer.class))
-                .contains(new Product("PH-001", "スマートフォン", true),
-                          new Product("AC-001", "USBハブ", false));
-        assertThat(products).extracting(Product::sku).isSorted();
-    }
+  @Test
+  @Transactional
+  void rejectsBlankName(@Autowired JdbcTemplate jdbc) {
+    assertThatThrownBy(() ->
+      jdbc.update(
+        "INSERT INTO product (sku, name, serialized) VALUES (?, ?, ?)",
+        "TEST-001",
+        "   ",
+        false
+      )
+    )
+      .isInstanceOf(DataIntegrityViolationException.class)
+      .hasMessageContaining("product_name_check");
+  }
+
+  @Test
+  void readsAllProductsInSkuOrder(@LocalServerPort int port, @Autowired JdbcTemplate jdbc) {
+    Product[] products = RestClient.create()
+      .get()
+      .uri("http://localhost:" + port + "/api/products")
+      .retrieve()
+      .body(Product[].class);
+    assertThat(products)
+      .hasSize(jdbc.queryForObject("SELECT count(*) FROM product", Integer.class))
+      .contains(
+        new Product("PH-001", "スマートフォン", true),
+        new Product("AC-001", "USBハブ", false)
+      );
+    assertThat(products).extracting(Product::sku).isSorted();
+  }
 }
