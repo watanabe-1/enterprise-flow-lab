@@ -24,7 +24,8 @@
 |npm|環境|互換性調査|低|例外のみ|0|独立検証|未記録|通常利用終了|Bunに移行|[ADR 0004](../adr/0004-bun.md)|
 |Docker|環境|同一手順でビルドと起動|高|採用|0|全機能|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |aqua|環境|ホストとCIのCLIバージョンを統一|高|採用|0|開発スクリプト|未記録|使用中|Windowsで2ツール確認|[ADR 0002](../adr/0002-tool-version-management.md)|
-|Dependabot|環境|Docker・Bun・Maven・Actions定期更新PR|高|採用|0|開発環境|未記録|設定済|スキーマ確認、GitHub未実行|[ADR 0003](../adr/0003-container-updates.md)|
+|Dependabot|環境|Docker・Bun・Maven・Actions定期更新PR|高|採用|0|開発環境|未記録|使用中|初回5ジョブ、PR #4でJDK差分を検出|[判断例](../development/releases.md)|
+|Renovate|環境|CLIの横断更新|中|比較|0|開発環境|未記録|保留|重複回避|[判断例](../development/releases.md)|
 |Docker Compose|環境|同一手順でビルドと起動|高|採用|0|全機能|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |Dev Containers|環境|開発環境共有|高|設定|0|全機能|未記録|設定済|CLI構成確認|[P0](../curriculum/guide.md#p0)|
 |Git|開発|差分管理と継続検証|高|採用|0|全機能|未記録|使用中|規約テスト|[ADR 0005](../adr/0005-github-flow.md)|

@@ -14,6 +14,8 @@ node --test scripts/git-policy.test.mjs
 
 ## ブランチとコミット
 
+ラベル、マイルストーン、依存更新のレビューとリリースは[Issueからリリースまで](docs/development/releases.md)を参照する。
+
 1. mainを最新にし、Issue単位で `種類/短い英語名` を作る。英小文字・数字・ハイフンを使う。Issue番号があれば先頭に付ける。
 2. 手書きのコミットとPRタイトルは `種類(範囲): 要約` 形式で100文字以内。範囲は省略可。日本語の要約を推奨する。破壊的変更ではコロンの直前に `!` を付け、本文に移行手順を書く。
 3. 種類は feat（機能）、fix（修正）、docs（文書）、test（テスト）、refactor（内部改善）、perf（性能）、build（依存・ビルド）、ci（自動化）、style（整形）、chore（保守）、revert（取消）。例は `feat(catalog): 商品の検索条件を追加`。Dependabot自身の自動生成ブランチとPRタイトルは例外。
