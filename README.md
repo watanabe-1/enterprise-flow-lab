@@ -29,6 +29,12 @@ node scripts/smoke.mjs
 5. [変更手順](CONTRIBUTING.md) と [AIエージェント向けルール](AGENTS.md)
 6. [開発ツールの管理方針](docs/adr/0002-tool-version-management.md) と [Dockerの定期更新方針](docs/adr/0003-container-updates.md)、[Bunの採用方針](docs/adr/0004-bun.md)、[更新手順](docs/development/tool-versions.md)
 
+## 変更の検証
+
+ホストのaquaで開発ツールを準備し、ルートで `node scripts/verify.mjs` を実行する。検証用のDBとポートを使い、整形、単体・結合・ブラウザテスト、依存・OSパッケージ検査を行う。終了は `node scripts/verify.mjs down`。
+
+[品質基準と個別コマンド](docs/development/quality.md)・[セキュリティ方針](SECURITY.md)・[変更履歴](CHANGELOG.md)・[リリース手順](docs/development/releases.md)
+
 ## リポジトリ
 
 |場所|内容|

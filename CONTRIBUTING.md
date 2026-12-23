@@ -52,6 +52,8 @@ frontendで `bun install --frozen-lockfile`、`bun run typecheck`、`bun run bui
 
 ## レビュー前
 
+ステージした変更について [品質基準](docs/development/quality.md) に従い `node scripts/verify.mjs` を実行する。秘密情報の検査対象はGitのインデックス。OSの検出内容は [セキュリティ方針](SECURITY.md) に沿って評価する。
+
 1. [開発ガイド](docs/development/local.md)に従って再ビルドし、結合テスト、型検査、疎通を確認。対象に応じて境界、重複、並行更新、再実行、復旧を試す。
 2. API・DB・教材の例と動作を突き合わせ、技術台帳に検証結果を記録。性能比較では架空データ1万→10万→100万→任意で1,000万件の順に進む。資源上限を先に決め、環境・分布・計画・時間・CPU・メモリを変更前後で記録する。
 3. git status と git diff、追加ファイルを確認。秘密情報、生成物、無関係な整形がないか点検する。レビューには目的、実行コマンドと結果、未検証点、戻し方、学んだことを添える。

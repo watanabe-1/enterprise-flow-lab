@@ -1,0 +1,39 @@
+# 商品照会の品質基準
+
+## 共通の操作
+
+リポジトリのルートで実行する。ホストにGit、[aquaのCLI](tool-versions.md)、Linuxコンテナを実行できるDocker Composeが必要。Windows PowerShellとUbuntuのCIで同じスクリプトを呼ぶ。Dev Container内での開発手順は[こちら](local.md)。
+
+|目的|コマンド|期待値|
+|---|---|---|
+|全検査| `node scripts/verify.mjs` |下記のfast、integration、imagesが順に成功|
+|静的検査・単体| `node scripts/verify.mjs fast` |固定依存を取得し、整形・文書・Git規約・Actions・画面単体・型・秘密情報を確認|
+|結合・E2E| `node scripts/verify.mjs integration` |開発イメージ構築、DB起動、Maven verify、画面ビルド、Bun監査、5件照合、Chromium操作に成功|
+|イメージ検査| `node scripts/verify.mjs images` |integration起動中に3イメージの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
+|障害調査・終了| `node scripts/verify.mjs logs`、`node scripts/verify.mjs down` |検証用サービスだけを対象にする。ボリュームは維持|
+|整形・再検査| `node scripts/format.mjs --write`、`node scripts/format.mjs` |事前にfrontendでbun install --frozen-lockfile。再整形で差分なし|
+
+検証用Compose名はefl-quality、ポートは28080と23000。通常開発用のDBとは別に初回作成し、以後は再利用する。同一ホストで検証を並行起動しない。CIは新規ランナーで空DBを検証する。初回だけ.envを作成し、既存の値は上書きしない。別のクローンで同名の検証用ボリュームを使う場合は資格情報の不一致に注意する。手元の.envをコピーして公開しない。
+
+## コーディング規約
+
+UTF-8・LF・空白2字を基本とする。式やメソッドが長くなったら責務を分ける。英語の識別子、日本語の業務用語とエラー表示を使う。
+
+|対象|規約と検査|
+|---|---|
+|Java|クラスはUpperCamelCase、メソッドはlowerCamelCase。業務別のパッケージ、コンストラクタ注入、明示SQL。Prettier Java、コンパイル、JUnitで検証|
+|TypeScript・React・JS・CSS|コンポーネントはUpperCamelCase、変数はlowerCamelCase。strictを維持し、空・例外を区別する。PrettierとTypeScriptで確認。JSのテストは実行検証|
+|SQL・XML|テーブル・列はsnake_case。値はバインドする。適用済みSQLは整形対象外。FlywayとPostgreSQLでDDL・制約、MavenでPOMを検証。MyBatis XML追加時は実DBでマッピングを検証|
+|YAML・JSON|ActionsとDependabotのYAML、Dev Container・画面直下のJSONはPrettierで確認。Actionsは4種の検査を併用。Composeはconfigで評価。aqua・ロック・生成物は各管理ツールの形式を優先|
+|Markdown|見出しに階層を設け、文書は相対リンクにする。docs.mjsは通常のインライン相対リンクと単純な見出しIDを検査。外部URL、参照形式、複雑な装飾付き見出しは人がレビュー|
+|Dockerfile・シェル|ベースの版を明記し秘密情報を焼き込まない。両ビルドターゲットを構築。GitフックはPOSIX sh、失敗時は非ゼロ終了。シェルの構文と引用符はレビューし、正常・拒否の両方を確認|
+
+## テスト戦略
+
+テスト名は操作と期待結果が分かる名前にする。手順ごとに失敗した層を特定し、同じテストで修正前後を比較する。
+
+- **単体**　Bun Testでサーバー側の取得先だけを差し替え、0件・503・タイムアウト・2種の管理方法・エスケープを検査する。空なら表と未登録表示、障害なら再読込の案内を期待する。永続データを変更しない。
+- **API・DB**　JUnitがランダムポートの実HTTPで全件、順序、代表商品の内容を検証する。空白制約違反はトランザクション内で起こしてロールバックする。検証用の更新は通常DBに持ち込まない。
+- **疎通・E2E**　SQLで取得した全行をJSONと照合し、SSR表の商品名・管理区分も確認する。Playwrightは実APIから得た順にChromiumのセルを照合する。再読み込み後も5行、個品3件。Next.jsの読み上げ用通知を誤検出しないよう、業務エラーはmain内を検査する。
+- **測定**　Bunの関数・行カバレッジとJaCoCoのクラス別CSVを検査ログに出す。JavaはLINE_COVEREDをLINE_MISSEDとの合計で割る。画面の対象はテストが読み込んだモジュールだけ。割合だけで合否を決めず、追加分岐の未検査理由をPRに書く。
+- **回帰と発展**　修正した不具合には再現テストを残す。P1でSKU重複登録・権限不足、P2で残1個の同時引当、P4で締め中断と再開、P9でk6による負荷測定と復元時間を検証する。P0はAPI取得失敗と再読込、再起動時の重複防止を対象にする。

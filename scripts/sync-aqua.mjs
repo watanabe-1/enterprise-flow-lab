@@ -13,7 +13,9 @@ for (const [pattern, prefix] of [
 ]) {
   const version = dockerfile.match(pattern)?.[1];
   assert.ok(version, `Check Dockerfile tag for ${prefix}`);
-  const entries = config.split(/\r?\n/).filter(line => line.trim().startsWith("- name: " + prefix));
+  const entries = config
+    .split(/\r?\n/)
+    .filter((line) => line.trim().startsWith("- name: " + prefix));
   assert.equal(entries.length, 1, `Expected one aqua entry for ${prefix}`);
   assert.match(entries[0].split(prefix)[1], /^\d+\.\d+\.\d+$/);
   config = config.replace(entries[0], `  - name: ${prefix}${version}`);

@@ -6,8 +6,10 @@ const title = new RegExp(`^(?:${types})(?:\\([a-z0-9]+(?:-[a-z0-9]+)*\\))?!?: \\
 const branch = new RegExp(`^(?:${types})/[a-z0-9]+(?:-[a-z0-9]+)*$`);
 
 export function checkTitle(value) {
-  assert.ok(title.test(value) && value.trim() === value && [...value].length <= 100,
-    "Use a Conventional Commit title (up to 100 characters), e.g. feat(catalog): 商品を登録する");
+  assert.ok(
+    title.test(value) && value.trim() === value && [...value].length <= 100,
+    "Use a Conventional Commit title (up to 100 characters), e.g. feat(catalog): 商品を登録する",
+  );
 }
 
 export function checkPullRequest(head, subject, author) {

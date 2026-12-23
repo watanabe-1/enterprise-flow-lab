@@ -6,14 +6,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class ProductController {
-    private final ProductMapper products;
 
-    ProductController(ProductMapper products) {
-        this.products = products;
-    }
+  private final ProductMapper products;
 
-    @GetMapping("/api/products")
-    List<Product> list() {
-        return products.findAll();
-    }
+  ProductController(ProductMapper products) {
+    this.products = products;
+  }
+
+  @GetMapping("/api/products")
+  List<Product> list() {
+    return products.findAll();
+  }
 }
