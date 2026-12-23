@@ -1,6 +1,6 @@
 # ロードマップ
 
-現在はPhase 0の開発基盤を整備中。商品照会の初回CIとDependabotの初回実行は確認済み。[Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md)に沿って残課題を確認する。学習完了は本人が実習後に記録する。
+[Phase 0の目標と完了条件](docs/requirements/phase-0-goal.md)に沿って[移行レビュー](docs/requirements/phase-0-review.md)を実施。次はPhase 1の[M01](https://github.com/watanabe-1/enterprise-flow-lab/issues/10)から始める。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|
@@ -20,7 +20,7 @@
 
 ## 未確定事項
 
-- P1前にSKUの変更可否・廃止手順・権限表を決める。
+- P1でSKUの変更可否・廃止手順・権限表を決める。
 - P2前に分納・返品時のシリアル再利用と在庫差異承認を決める。
 - P3前に認識基準、端数、税、外貨、締め後訂正を確定する。
 - イメージ配布前に第三者表示を確認する。クラウド費用や外部デプロイは別途承認を得る。

@@ -1,6 +1,8 @@
-# 初期Issue候補
+# Phase 1の開発課題
 
-P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物流で使える商品属性を一意に保守し、後から更新者を追えるようにすること。以下は未実装。各行を独立したIssueとし、P1の技術・前提・発展課題は[実習ガイド](../curriculum/guide.md#p1)を引き継ぐ。
+[M01](https://github.com/watanabe-1/enterprise-flow-lab/issues/10) → [M02](https://github.com/watanabe-1/enterprise-flow-lab/issues/11) → [M03](https://github.com/watanabe-1/enterprise-flow-lab/issues/12) → [M04](https://github.com/watanabe-1/enterprise-flow-lab/issues/13) → [M05](https://github.com/watanabe-1/enterprise-flow-lab/issues/14) → [M06](https://github.com/watanabe-1/enterprise-flow-lab/issues/15)
+
+P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物流で使える商品属性を一意に保守し、後から更新者を追えるようにすること。以下は未実装。各行を独立したIssueとし、P1の技術・前提・発展課題は[実習ガイド](../curriculum/guide.md#p1)を引き継ぐ。Phase 1マイルストーンでM01はlearningとdocumentation、M02はdocumentation、M03〜M06はenhancementを使う。
 
 |ID・前提|作業と成果物|完了条件|本人への問い|
 |---|---|---|---|
@@ -12,3 +14,14 @@ P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物�
 |M06・M05|検索・登録・編集画面とPlaywrightの操作テスト|登録→検索→編集→廃止を再現しエラー時に入力保持|二重送信をどこで防ぐか|
 
 次に取引先、倉庫と棚番、組織・利用者、勘定科目・通貨・税・営業日を同様に分割。P2着手前に採番、承認、操作履歴を整える。
+
+## レビュー時の確認例
+
+|課題|入力・操作と追加の確認観点|
+|---|---|
+|M01|PH-001の出荷後に品番を変えたい。現行正規表現と履歴参照への影響を本人が説明する。登録機能は作らない|
+|M02|AC-002を初回登録し、必須値なし・同一内容再送と比較する。エラー項目を画面から識別できるか|
+|M03|別接続から同じSKUを同時に送る。成功1・競合1・DB1件を独立したDBで確認する|
+|M04|同一の登録を匿名・倉庫・管理者で試す。認証情報をログやテスト成果物に残さない|
+|M05|同一商品の変更を2画面から送信。片方の競合と監査失敗の両方で不正な部分更新がないことを確認する|
+|M06|不正入力後に訂正し、二重クリック・再読込でも同じ商品が増えないことをブラウザで確認する|
