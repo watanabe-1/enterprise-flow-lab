@@ -35,6 +35,8 @@ node scripts/smoke.mjs
 
 [品質基準と個別コマンド](docs/development/quality.md)・[セキュリティ方針](SECURITY.md)・[変更履歴](CHANGELOG.md)・[リリース手順](docs/development/releases.md)
 
+[用語集](docs/business/glossary.md)・[文書とAIレビューのひな形](docs/development/writing.md)・[Phase 0検証記録](docs/requirements/phase-0-review.md)
+
 ## リポジトリ
 
 |場所|内容|

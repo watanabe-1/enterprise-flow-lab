@@ -4,7 +4,7 @@
 
 ## 報告
 
-公開IssueやPRに実データ、認証情報、再現手順、詳細な影響を書かない。[Security](https://github.com/watanabe-1/enterprise-flow-lab/security)に非公開の報告ボタンがあれば使用する。表示されない場合は[Issue](https://github.com/watanabe-1/enterprise-flow-lab/issues/new)で管理者に非公開の連絡経路の開設だけを依頼する。非公開経路が確立した後、対象コミット、影響、架空データでの最小再現、緩和策を伝える。
+GitHubの[非公開の脆弱性報告窓口](https://github.com/watanabe-1/enterprise-flow-lab/security/advisories/new)で、対象コミット、影響、架空データでの最小再現、緩和策を伝える。実データや認証情報は含めない。公開Issue・PRには脆弱性の詳細を書かない。
 
 ## 開発者の確認
 
