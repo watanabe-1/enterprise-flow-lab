@@ -17,6 +17,8 @@ P0の前提は[商品照会仕様](../specifications/catalog.md)。目的は物�
 
 M01の決定事項は[商品の識別と廃止](product.md)、M02の画面・テーブル・API契約は[基本設計](../specifications/product-design.md)を参照する。
 
+M03の登録と移行の判断は[ADR 0008](../adr/0008-product-create.md)を参照する。書き込みテストは `node scripts/verify.mjs integration` で検証用プロジェクトに限定し、ランダムな32文字のSKUを使う。通常起動では書き込みテストを無効にする。
+
 ## レビュー時の確認例
 
 |課題|入力・操作と追加の確認観点|
