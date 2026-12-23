@@ -50,6 +50,7 @@ class ProductApiTest {
     Product[] products = RestClient.create()
       .get()
       .uri("http://localhost:" + port + "/api/products")
+      .header("Authorization", TestIdentity.bearer("warehouse"))
       .retrieve()
       .body(Product[].class);
     assertThat(products)

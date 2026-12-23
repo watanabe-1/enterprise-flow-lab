@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import Home from "../app/page";
+import Catalog from "../app/catalog";
 
 const fetchMock = spyOn(globalThis, "fetch");
 const errorMock = spyOn(console, "error").mockImplementation(() => {});
@@ -17,7 +17,8 @@ afterEach(() => {
 
 async function renderCatalog(response) {
   fetchMock.mockImplementationOnce(response);
-  const html = renderToStaticMarkup(await Home());
+  const html = renderToStaticMarkup(await Catalog({ token: "test-only" }));
+  expect(html).not.toContain("test-only");
   expect(fetchMock).toHaveBeenCalledTimes(1);
   return html;
 }

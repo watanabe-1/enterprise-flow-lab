@@ -6,6 +6,9 @@ process.env.COMPOSE_PROJECT_NAME = "efl-quality";
 process.env.API_PORT = "28080";
 process.env.WEB_PORT = "23000";
 process.env.CATALOG_WRITE_TESTS = "true";
+process.env.AUTH_PORT = "28180";
+process.env.AUTH_ORIGIN = "http://keycloak:8080";
+process.env.WEB_ORIGIN = "http://frontend:3000";
 
 function run(executable, args, cwd = ".") {
   console.log("+", executable, ...args);
@@ -46,6 +49,7 @@ if (!["all", "fast", "integration", "images", "down", "logs"].includes(command))
 }
 if (command === "all" || command === "fast") fast();
 if (command !== "fast" && !existsSync(".env")) script("init");
+if (command !== "fast") script("auth-init");
 if (command === "all" || command === "integration") integration();
 if (command === "all" || command === "images") script("security", "images");
 if (command === "logs") compose("logs", "--tail", "100");

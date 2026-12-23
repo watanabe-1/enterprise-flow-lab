@@ -1,0 +1,40 @@
+package lab.flow;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration(proxyBeanMethods = false)
+class CatalogSecurity {
+
+  @Bean
+  SecurityFilterChain api(HttpSecurity http) throws Exception {
+    var roles = new JwtGrantedAuthoritiesConverter();
+    roles.setAuthoritiesClaimName("catalog_roles");
+    roles.setAuthorityPrefix("ROLE_");
+    var converter = new JwtAuthenticationConverter();
+    converter.setJwtGrantedAuthoritiesConverter(roles);
+    return http
+      .securityMatcher("/**")
+      .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+      .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
+      .authorizeHttpRequests(auth ->
+        auth
+          .requestMatchers("/health")
+          .permitAll()
+          .requestMatchers(HttpMethod.GET, "/api/products", "/api/me")
+          .hasAnyRole("purchasing", "warehouse", "sales", "accounting", "admin")
+          .requestMatchers("/api/products", "/api/products/**")
+          .hasRole("admin")
+          .anyRequest()
+          .denyAll()
+      )
+      .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
+      .build();
+  }
+}

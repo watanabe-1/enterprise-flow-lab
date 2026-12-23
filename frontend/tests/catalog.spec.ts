@@ -1,7 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 test("商品マスタの追跡区分を確認して再読み込みする", async ({ page, request }) => {
-  const api = await request.get("http://backend:8080/api/products");
+  await page.goto("http://frontend:3000");
+  await page.getByRole("link", { name: "ログイン" }).click();
+  await page.locator("#username").fill("warehouse");
+  await page.locator("#password").fill(process.env.LOGIN_WAREHOUSE!);
+  await page.locator("#kc-login").click();
+  await expect(page.getByRole("table", { name: "商品一覧" })).toBeVisible();
+  const token = (await page.context().cookies()).find((c) => c.name === "flow")?.value;
+  const api = await request.get("http://backend:8080/api/products", {
+    headers: { Authorization: "Bearer " + token },
+  });
   expect(api.ok()).toBeTruthy();
   const products = await api.json();
   expect(products).toHaveLength(5);

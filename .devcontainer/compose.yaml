@@ -1,5 +1,6 @@
 services:
   workspace:
+    env_file: ["./.env.verify"]
     build:
       context: .devcontainer
       target: workspace
@@ -10,10 +11,15 @@ services:
       - devnext:/workspace/frontend/.next
     environment:
       DB_HOST: db
+      KEYCLOAK_INTERNAL: http://keycloak:8080
+      AUTH_ORIGIN: http://127.0.0.1:8180
+      WEB_ORIGIN: http://127.0.0.1:3000
       DB_PASSWORD: ${DB_PASSWORD}
       NEXT_TELEMETRY_DISABLED: "1"
     command: ["sleep", "infinity"]
     depends_on:
+      keycloak:
+        condition: service_healthy
       db:
         condition: service_healthy
 volumes:

@@ -51,8 +51,8 @@
 |レイヤードアーキテクチャ|設計|変更範囲を局所化|高|採用|0|商品照会|未記録|使用中|初稿|[P0](../curriculum/guide.md#p0)|
 |Bean Validation|契約|入力境界とエラーを共有|高|採用|1|商品登録|Boot BOM|使用中|実HTTP・DB|[ADR 0008](../adr/0008-product-create.md)|
 |OpenAPI|契約|入力境界とエラーを共有|高|採用|1|商品登録|3.1.1|契約作成|参照・境界値・応答例|[設計](../specifications/product-design.md)|
-|Spring Security|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
-|Keycloak|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
+|Spring Security|認可|担当者と権限の照合|高|採用|1|商品操作|Boot BOM|使用中|401・403・201|[ADR 0009](../adr/0009-catalog-security.md)|
+|Keycloak|認証|担当者と権限の照合|高|採用|1|商品操作|26.8.4|使用中|5ロール|[ADR 0009](../adr/0009-catalog-security.md)|
 |OAuth 2.0|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |OpenID Connect（OIDC）|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |JWT|認証|担当者と権限の照合|高|予定|1|承認・更新|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|

@@ -44,7 +44,7 @@ function checkSecrets() {
 
 function checkImages() {
   temporaryDir((dir) => {
-    for (const service of ["db", "backend", "frontend"]) {
+    for (const service of ["db", "backend", "frontend", "keycloak"]) {
       const id = execFileSync("docker", ["compose", "images", "-q", service], {
         encoding: "utf8",
       }).trim();
