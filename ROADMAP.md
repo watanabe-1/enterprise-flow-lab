@@ -1,11 +1,12 @@
 # ロードマップ
 
-[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。次は[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を整えてからPhase 2に進む。学習完了は本人が実習後に記録する。
+[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)の結果を確認する。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|
 |0|[再現できる商品照会](docs/curriculum/guide.md#p0)|新規環境から商品照会を再現し、変更をローカルとCIで検証できる。[移行レビュー](docs/requirements/phase-0-goal.md#phase-1への移行レビュー)で判定する|
 |1|[商品を安全に保守する](docs/curriculum/guide.md#p1)|重複409、権限不足403、成功時のみ履歴1件。[Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md)に沿って移行を判定する|
+|1.5|[共通業務基盤・マスタ整備](docs/requirements/phase-1-5-goal.md)|同一申請の保存1件、本人承認の拒否、成功時のみ履歴1件。廃止後の参照条件を確定する|
 |2|[入荷から出荷を追う](docs/curriculum/guide.md#p2)|残1個に2件同時要求で成功1件、履歴から残数再現|
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|会計演習の残高に一致、再送しても二重計上ゼロ|
 |4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|中断後と一括実行の合計が一致、締済月の更新拒否|
@@ -16,7 +17,7 @@
 |9|[性能と耐障害性を測る](docs/curriculum/guide.md#p9)|同一結果で変更前後の時間・CPU・メモリを記録|
 |10|[境界を見直す](docs/curriculum/guide.md#p10)|既存シナリオが通り、採否を数値と要件で説明|
 
-主経路は0→1→2→3→4→5。6は3から、7→8は0から並行可。9は2以降に小規模測定から始める。10で継続判断。[次のIssue候補](docs/requirements/backlog.md)を参照。
+主経路は0→1→1.5→2→3→4→5。6は3から、7→8は0から並行可。9は2以降に小規模測定から始める。10で継続判断。[次のIssue候補](docs/requirements/backlog.md)を参照。
 
 ## 未確定事項
 

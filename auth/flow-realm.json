@@ -25,6 +25,64 @@
   },
   "clients": [
     {
+      "clientId": "verify-approver",
+      "secret": "${VERIFY_APPROVER}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "verify-west",
+      "secret": "${VERIFY_WEST}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "catalog roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "catalog_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "catalog audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalog",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "web",
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -205,6 +263,58 @@
     }
   ],
   "users": [
+    {
+      "username": "approver",
+      "enabled": true,
+      "email": "approver@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "approver",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_APPROVER}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
+    {
+      "username": "service-account-verify-approver",
+      "enabled": true,
+      "serviceAccountClientId": "verify-approver",
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
+    {
+      "username": "west",
+      "enabled": true,
+      "email": "west@example.invalid",
+      "emailVerified": true,
+      "firstName": "Flow",
+      "lastName": "west",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOGIN_WEST}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
+    {
+      "username": "service-account-verify-west",
+      "enabled": true,
+      "serviceAccountClientId": "verify-west",
+      "realmRoles": [
+        "purchasing"
+      ]
+    },
     {
       "username": "purchasing",
       "enabled": true,

@@ -1,0 +1,167 @@
+openapi: 3.1.1
+info: {title: 発注申請, version: "1.0"}
+security: [{bearer: []}]
+paths:
+  /api/purchase-requests:
+    get:
+      operationId: inbox
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Inbox"}
+        '401':
+          description: 未認証
+        '403':
+          description: 権限不足
+        '500':
+          description: 保存・照会失敗
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+    post:
+      operationId: submit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Submission'}
+      responses:
+        '200':
+          description: 受付済みの申請の現在状態
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Document"}
+        '201':
+          description: 新規申請
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Document"}
+        '400':
+          description: 入力不正
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+        '401':
+          description: 未認証
+        '403':
+          description: 権限不足
+        '409':
+          description: 依頼内容相違・商品利用不可
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+        '500':
+          description: 保存・照会失敗
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+  /api/purchase-requests/{number}/approve:
+    post:
+      operationId: approve
+      parameters:
+        - {in: path, name: number, required: true, schema: {"type":"string","pattern":"^PO-[1-9][0-9]*$"}}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Document"}
+        '401':
+          description: 未認証
+        '403':
+          description: 権限不足
+        '409':
+          description: 状態競合・商品利用不可
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+        '500':
+          description: 保存・照会失敗
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+  /api/purchase-requests/{number}/history:
+    get:
+      operationId: history
+      parameters:
+        - {in: path, name: number, required: true, schema: {"type":"string","pattern":"^PO-[1-9][0-9]*$"}}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"type":"array","items":{"$ref":"#/components/schemas/Event"}}
+        '401':
+          description: 未認証
+        '403':
+          description: 権限不足
+        '404':
+          description: 対象なし・閲覧不可
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+        '500':
+          description: 保存・照会失敗
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Error"}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Submission:
+      type: object
+      additionalProperties: false
+      required: [requestKey, sku, quantity]
+      properties:
+        requestKey: {"type":"string","format":"uuid"}
+        sku: {"type":"string","minLength":1,"maxLength":32,"pattern":"^[A-Z0-9]+(-[A-Z0-9]+)*$"}
+        quantity: {"type":"integer","minimum":1,"maximum":2147483647}
+    Document:
+      type: object
+      additionalProperties: false
+      required: [number, applicant, organization, sku, quantity, state, submittedAt]
+      properties:
+        number: {"type":"string","pattern":"^PO-[1-9][0-9]*$"}
+        applicant: {"type":"string"}
+        organization: {"type":"string"}
+        sku: {"type":"string","minLength":1,"maxLength":32,"pattern":"^[A-Z0-9]+(-[A-Z0-9]+)*$"}
+        quantity: {"type":"integer","minimum":1,"maximum":2147483647}
+        state: {"enum":["PENDING","APPROVED"]}
+        submittedAt: {"type":"string","format":"date-time"}
+    Member:
+      type: object
+      additionalProperties: false
+      required: [login, organization, approver]
+      properties:
+        login: {"type":"string"}
+        organization: {"type":"string"}
+        approver: {"type":"boolean"}
+    Inbox:
+      type: object
+      additionalProperties: false
+      required: [member, requests]
+      properties:
+        member: {"$ref":"#/components/schemas/Member"}
+        requests: {"type":"array","items":{"$ref":"#/components/schemas/Document"}}
+    Event:
+      type: object
+      additionalProperties: false
+      required: [number, sku, actor, organization, occurredAt, previousState, currentState]
+      properties:
+        number: {"type":"string","pattern":"^PO-[1-9][0-9]*$"}
+        sku: {"type":"string","minLength":1,"maxLength":32,"pattern":"^[A-Z0-9]+(-[A-Z0-9]+)*$"}
+        actor: {"type":"string"}
+        organization: {"type":"string"}
+        occurredAt: {"type":"string","format":"date-time"}
+        previousState: {"enum":[null,"PENDING"]}
+        currentState: {"enum":["PENDING","APPROVED"]}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [field, code]
+      properties:
+        field: {"type":"string"}
+        code: {"type":"string"}

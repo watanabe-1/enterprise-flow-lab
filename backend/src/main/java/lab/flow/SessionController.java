@@ -1,7 +1,7 @@
 package lab.flow;
 
 import java.util.Map;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -13,8 +13,15 @@ class SessionController {
   }
 
   @GetMapping("/api/me")
-  Map<String, Boolean> current(Authentication principal) {
+  Map<String, Object> current(JwtAuthenticationToken principal) {
     return Map.of(
+      "login",
+      principal.getToken().getClaimAsString("preferred_username"),
+      "purchasing",
+      principal
+        .getAuthorities()
+        .stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_purchasing")),
       "admin",
       principal
         .getAuthorities()

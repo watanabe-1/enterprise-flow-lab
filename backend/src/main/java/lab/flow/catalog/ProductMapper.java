@@ -9,6 +9,9 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 interface ProductMapper {
+  @Select("SELECT NOT retired FROM product WHERE sku=#{sku} FOR SHARE")
+  Boolean activeForRequest(String sku);
+
   @Select(
     "SELECT sku, name, serialized, version, retired FROM product WHERE #{includeRetired} OR NOT retired ORDER BY sku"
   )

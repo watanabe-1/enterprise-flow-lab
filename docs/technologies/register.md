@@ -4,6 +4,7 @@
 
 |技術|分類|目的|優先|方針|Phase|業務|学習|実装|結果|教材|
 |---|---|---|---|---|---:|---|---|---|---|---|
+|PostgreSQL・MyBatis|DB|一意制約と行ロックで再送と承認競合を処理|高|採用|1.5|発注申請|未記録|使用中|[検証記録](../requirements/phase-1-5-review.md)|[申請実習](../development/requests.md)|
 |TypeScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |JavaScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |Next.js|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|

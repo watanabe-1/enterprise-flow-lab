@@ -3,19 +3,26 @@ import { YAML } from "bun";
 
 const spec = YAML.parse(await Bun.file("docs/specifications/products.yaml").text());
 assert.equal(spec.openapi, "3.1.1");
-function checkRefs(value) {
+function checkRefs(value, root = value) {
   if (!value || typeof value !== "object") return;
   if (value.$ref) {
     const keys = value.$ref.split("/");
     assert.equal(keys.shift(), "#");
     assert.ok(
-      keys.reduce((node, key) => node?.[key], spec),
+      keys.reduce((node, key) => node?.[key], root),
       value.$ref,
     );
   }
-  Object.values(value).forEach(checkRefs);
+  Object.values(value).forEach((item) => checkRefs(item, root));
 }
 checkRefs(spec);
+const purchase = YAML.parse(await Bun.file("docs/specifications/purchase-requests.yaml").text());
+assert.equal(purchase.openapi, "3.1.1");
+checkRefs(purchase);
+const requests = purchase.paths["/api/purchase-requests"].post.responses;
+assert.deepEqual(requests[200].content, requests[201].content);
+assert.equal(purchase.components.schemas.Submission.properties.quantity.minimum, 1);
+assert.ok(!Object.hasOwn(purchase.components.schemas.Document.properties, "requestKey"));
 
 const { get, post } = spec.paths["/api/products"];
 const json = (message) => message.content["application/json"];

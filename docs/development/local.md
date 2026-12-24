@@ -36,6 +36,8 @@ docker compose exec db psql -U flow -d flow -c "select version, success from fly
 
 ## ログイン
 
+購買の追加アカウントと既存環境への反映は[発注申請の操作手順](requests.md)に従う。
+
 Phase 0から移行するときは起動前に `node scripts/auth-init.mjs` を実行する。新規の `node scripts/init.mjs` でも同じファイルが作られる。既存の値は上書きしない。Keycloakは127.0.0.1の8180番を使う。画面は必ず http://127.0.0.1:3000 から開く。ポートを変える場合はWEB_PORTとWEB_ORIGIN、AUTH_PORTとAUTH_ORIGINを対で変更する。
 
 ログイン名は[権限表](../adr/0009-catalog-security.md)を参照する。本人がローカルのエディタで .env.login の対応する値を参照する。例として倉庫はwarehouseとLOGIN_WAREHOUSE、管理者はadminとLOGIN_ADMINを組み合わせる。値をログやチャットに貼らない。認証期限は15分。期限切れ時は再ログインする。APIをブラウザから直接開くと401となる。認証付き照合は `node scripts/smoke.mjs` で行う。

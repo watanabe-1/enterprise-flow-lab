@@ -1,6 +1,6 @@
 services:
   workspace:
-    env_file: ["./.env.verify"]
+    env_file: ["./.env.verify", "./.env.purchase-verify"]
     build:
       context: .devcontainer
       target: workspace

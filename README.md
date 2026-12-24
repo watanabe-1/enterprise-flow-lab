@@ -4,7 +4,7 @@
 
 WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。
 
-**Phase 1 商品マスタ管理**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
+**Phase 1.5 商品管理と発注申請**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
 
 ## 起動
 
@@ -13,7 +13,7 @@ Linuxコンテナを実行できるDockerとCompose v2以降、スクリプト�
 ```sh
 # 初回のみ。すでに .env がある場合は省略
 node scripts/init.mjs
-# Phase 0からの移行時にも実行。既存ファイルは保持する
+# Phase 0・1からの移行時にも実行。既存ファイルは保持する
 node scripts/auth-init.mjs
 
 docker compose up -d --build --wait --wait-timeout 1200
@@ -38,6 +38,8 @@ node scripts/smoke.mjs
 [品質基準と個別コマンド](docs/development/quality.md)・[セキュリティ方針](SECURITY.md)・[変更履歴](CHANGELOG.md)・[リリース手順](docs/development/releases.md)
 
 [用語集](docs/business/glossary.md)・[文書とAIレビューのひな形](docs/development/writing.md)・[Phase 0検証記録](docs/requirements/phase-0-review.md)・[Phase 1検証記録と次の課題](docs/requirements/phase-1-review.md)
+
+[申請・再送・別人承認を試す](docs/development/requests.md) → [Phase 1.5の目標と完了条件](docs/requirements/phase-1-5-goal.md)。採番・承認・伝票履歴を扱う。文末の[Goal設定用テキスト](docs/requirements/phase-1-5-goal.md#codexのgoal設定用)を利用できる。
 
 ## リポジトリ
 
