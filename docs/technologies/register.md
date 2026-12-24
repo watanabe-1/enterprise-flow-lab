@@ -6,7 +6,7 @@
 |---|---|---|---|---|---:|---|---|---|---|---|
 |PostgreSQL・MyBatis|DB|一意制約と行ロックで再送と承認競合を処理|高|採用|1.5|発注申請|未記録|使用中|[検証記録](../requirements/phase-1-5-review.md)|[申請実習](../development/requests.md)|
 |Spring JDBC・PostgreSQL|DB|条件付き更新、再送、残高と履歴の突合|高|採用|2|入出庫|未記録|使用中|[実測結果](../requirements/phase-2-review.md)|[操作実習](../development/logistics.md)|
-|部分一意索引と行ロック|DB|凍結中の在庫保護と棚間訂正|高|採用|2.5|棚卸|未記録|使用中|[照合条件](../curriculum/stock-count-scenarios.md)|[棚卸実習](../development/stock-counts.md)|
+|部分一意索引と行ロック|DB|凍結中の在庫保護と棚間訂正|高|採用|2.5|棚卸|未記録|使用中|[実測結果](../requirements/phase-2-5-review.md)|[棚卸実習](../development/stock-counts.md)|
 |TypeScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |JavaScript|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|
 |Next.js|画面|一覧描画と型・通信の検証|高|採用|0|商品照会|未記録|使用中|ローカル通過|[P0](../curriculum/guide.md#p0)|

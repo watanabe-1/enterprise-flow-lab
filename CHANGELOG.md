@@ -4,7 +4,7 @@
 
 ### 追加
 
-- [Phase 2.5の棚卸](docs/development/stock-counts.md)で欠品報告、受注を維持する再引当、臨時・循環棚卸、原因別の差異承認を追加（#43〜#46）。Flyway V9・V10で調査と元伝票を保存する。
+- [実装PR #48](https://github.com/watanabe-1/enterprise-flow-lab/pull/48)と[移行レビュー](docs/requirements/phase-2-5-review.md)。[Phase 2.5の棚卸](docs/development/stock-counts.md)で欠品報告、受注を維持する再引当、臨時・循環棚卸、原因別の差異承認を追加（#43〜#46）。Flyway V9・V10で調査と元伝票を保存する。
 
 - [実装PR #41](https://github.com/watanabe-1/enterprise-flow-lab/pull/41)で[Phase 2の入出庫](docs/development/logistics.md)を追加。取引先 #25、棚番 #26、分納 #37、引当 #38、出荷・返品 #39、廃止品の残処理 #33 を対象にFlyway V6〜V8を追加。
 

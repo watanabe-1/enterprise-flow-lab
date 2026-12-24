@@ -1,6 +1,6 @@
 # ロードマップ
 
-[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を検証済み。[Phase 2の実習](docs/development/logistics.md)では取引先、棚番、分納から同時引当・返品までを追う。[Phase 2の移行レビュー](docs/requirements/phase-2-review.md)でPhase 3の実習開始可と判定した。学習完了は本人が実習後に記録する。
+[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を検証済み。[Phase 2の実習](docs/development/logistics.md)では取引先、棚番、分納から同時引当・返品までを追う。[Phase 2の移行レビュー](docs/requirements/phase-2-review.md)でPhase 3の実習開始可と判定した。追加した[Phase 2.5の移行レビュー](docs/requirements/phase-2-5-review.md)でも誤格納・紛失の数量差と受注継続を確認した。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|
