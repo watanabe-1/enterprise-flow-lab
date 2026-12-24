@@ -41,7 +41,7 @@ node scripts/smoke.mjs
 
 [申請・再送・別人承認を試す](docs/development/requests.md) → [Phase 1.5の目標と完了条件](docs/requirements/phase-1-5-goal.md)。[移行レビュー](docs/requirements/phase-1-5-review.md)でPhase 2の開始条件と前提マスタを確認できる。
 
-[入出庫の操作手順](docs/development/logistics.md) → [Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md)。[CodexのGoal設定用テキスト](docs/requirements/phase-2-goal.md#codexのgoal設定用)を利用できる。
+[入出庫の操作手順](docs/development/logistics.md) → [Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md) → [Phase 2の移行レビュー](docs/requirements/phase-2-review.md)。[Goal設定用テキスト](docs/requirements/phase-2-goal.md#codexのgoal設定用)も参照できる。
 
 ## リポジトリ
 
