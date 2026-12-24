@@ -94,6 +94,25 @@ paths:
         '500': {description: 保存・取得失敗}
         '400': {description: 入力不正}
         '409': {description: 状態不整合または重複}
+  /api/logistics/counts:
+    post:
+      operationId: post_counts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/CountCommand"}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Result"}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+        '400': {description: 入力不正}
+        '409': {description: 状態不整合または重複}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -131,6 +150,55 @@ components:
         partner: {"type":"string"}
         quantity: {"type":"integer","format":"int32"}
         reason: {"type":"string"}
+    CountCommand:
+      type: object
+      additionalProperties: false
+      required: [action, key]
+      properties:
+        action: {"enum":["SHORTAGE","REASSIGN","SPOT","CYCLE","COUNT","RECOUNT","RESOLVE","APPROVE"]}
+        key: {"type":"string","format":"uuid"}
+        ref: {"type":"string"}
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        found: {"type":"integer","minimum":0}
+        bins: {"type":"array","items":{"type":"string"},"minItems":2,"maxItems":50,"uniqueItems":true}
+        previousSerial: {"type":"string"}
+        confirmed: {"type":"boolean"}
+        quantity: {"type":"integer","minimum":0,"maximum":2147483647}
+        cause: {"enum":["LOSS","MISPLACED","DAMAGE","OMISSION","FALSE_ALARM","UNKNOWN","MATCH"]}
+        evidence: {"type":"string","maxLength":100}
+        paired: {"type":"string"}
+        original: {"type":"string"}
+    Count:
+      type: object
+      additionalProperties: false
+      required: [warehouse, bin, sku, serial, number, source, origin, actor, batch, state, planned, baseline, found, counted, recounted, cause, evidence, proposal_by, approved_by, paired, closed_at, original, damaged]
+      properties:
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        number: {"type":"string"}
+        source: {"type":["string","null"]}
+        origin: {"type":"string"}
+        actor: {"type":"string"}
+        batch: {"type":"string"}
+        state: {"type":"string"}
+        planned: {"type":"integer"}
+        baseline: {"type":"integer"}
+        found: {"type":["integer","null"]}
+        counted: {"type":["integer","null"]}
+        recounted: {"type":["integer","null"]}
+        cause: {"type":["string","null"]}
+        evidence: {"type":["string","null"]}
+        proposal_by: {"type":["string","null"]}
+        approved_by: {"type":["string","null"]}
+        paired: {"type":["string","null"]}
+        closed_at: {"type":["string","null"],"format":"date-time"}
+        original: {"type":["string","null"]}
+        damaged: {"type":["integer","null"]}
     Result:
       type: object
       additionalProperties: false
@@ -141,7 +209,7 @@ components:
     Stock:
       type: object
       additionalProperties: false
-      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, physical]
+      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, physical, frozen, sellable]
       properties:
         warehouse: {"type":"string"}
         bin: {"type":"string"}
@@ -152,6 +220,8 @@ components:
         available: {"type":"integer"}
         reserved: {"type":"integer"}
         physical: {"type":"integer"}
+        frozen: {"type":"boolean"}
+        sellable: {"type":"integer"}
     Document:
       type: object
       additionalProperties: false
@@ -174,7 +244,7 @@ components:
     Event:
       type: object
       additionalProperties: false
-      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, id, actor, action, number, source, previous_state, current_state, business_date, occurred_at]
+      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, id, actor, action, number, source, previous_state, current_state, business_date, occurred_at, measurement]
       properties:
         warehouse: {"type":"string"}
         bin: {"type":"string"}
@@ -193,11 +263,13 @@ components:
         current_state: {"type":"string"}
         business_date: {"type":"string","format":"date"}
         occurred_at: {"type":"string","format":"date-time"}
+        measurement: {"type":["integer","null"]}
     Board:
       type: object
       additionalProperties: false
-      required: [documents, events, stock, login, warehouse, sales, admin, purchasing]
+      required: [counts, documents, events, stock, login, warehouse, sales, admin, purchasing]
       properties:
+        counts: {"type":"array","items":{"$ref":"#/components/schemas/Count"}}
         documents: {"type":"array","items":{"$ref":"#/components/schemas/Document"}}
         events: {"type":"array","items":{"$ref":"#/components/schemas/Event"}}
         stock: {"type":"array","items":{"$ref":"#/components/schemas/Stock"}}

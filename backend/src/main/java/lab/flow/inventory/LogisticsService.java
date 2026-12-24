@@ -18,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 class LogisticsService {
 
   private final JdbcTemplate db;
+  private final StockGate gate;
   private final ProductAvailability products;
   private final PartnerDirectory partners;
   private final ApprovedRequests requests;
@@ -25,12 +26,14 @@ class LogisticsService {
 
   LogisticsService(
     JdbcTemplate db,
+    StockGate gate,
     ProductAvailability products,
     PartnerDirectory partners,
     ApprovedRequests requests,
     JsonMapper json
   ) {
     this.db = db;
+    this.gate = gate;
     this.products = products;
     this.partners = partners;
     this.requests = requests;
@@ -210,13 +213,7 @@ class LogisticsService {
 
   private boolean move(Line l, Delta d) {
     if (d.equals(NONE)) return true;
-    db.update(
-      "INSERT INTO inventory_balance(warehouse,bin,sku,serial) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-      l.warehouse(),
-      l.bin(),
-      l.sku(),
-      l.serial()
-    );
+    gate.open(l);
     return (
       db.update(
         """
@@ -240,7 +237,7 @@ class LogisticsService {
     );
   }
 
-  private void ensureNewUnit(Line line) {
+  void ensureNewUnit(Line line) {
     if (line.serial().isEmpty()) return;
     db.queryForObject(
       "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
@@ -478,6 +475,7 @@ class LogisticsService {
       }
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
+    if (Set.of("ACCEPT", "PICK", "PACK", "ADJUST").contains(c.action())) gate.open(line);
     if (!moved) check(move(line, delta));
     db.update(
       """

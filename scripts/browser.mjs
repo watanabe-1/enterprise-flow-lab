@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -30,9 +31,10 @@ function sql(input) {
 }
 assert.equal(sql("SELECT count(*) FROM product WHERE sku=:'sku';"), "0");
 // The first receipt fails at history insertion. A sequence advances even on rollback.
+const spare = "BIN-" + id.slice(4);
 const probe = "probe_" + id.slice(4).toLowerCase();
 sql(
-  `BEGIN; CREATE SEQUENCE ${probe}; ALTER TABLE logistics_event ADD CONSTRAINT ${probe} CHECK (CASE WHEN sku=:'sku' AND action='RECEIVE' THEN nextval('${probe}')>1 ELSE true END); COMMIT;`,
+  `BEGIN; INSERT INTO shelf(warehouse,bin) VALUES ('E01','${spare}'); CREATE SEQUENCE ${probe}; ALTER TABLE logistics_event ADD CONSTRAINT ${probe} CHECK (CASE WHEN sku=:'sku' AND action='RECEIVE' THEN nextval('${probe}')>1 ELSE true END); COMMIT;`,
 );
 try {
   execFileSync("docker", ["compose", "run", "--rm", "--no-deps", "-e", "E2E_SKU=" + id, "e2e"], {
@@ -58,18 +60,20 @@ try {
   );
   assert.equal(
     sql("SELECT count(*) FROM logistics_doc WHERE sku=:'sku' AND kind='SHIPMENT';"),
-    "2",
+    "4",
   );
   assert.equal(sql("SELECT count(*) FROM logistics_doc WHERE sku=:'sku' AND state='HOLD';"), "1");
   assert.equal(
     sql(
       "SELECT sum(waiting),sum(isolated),sum(available),sum(reserved) FROM logistics_event WHERE sku=:'sku';",
     ),
-    "0|0|0|0",
+    "0|0|1|0",
   );
   assert.equal(
-    sql("SELECT waiting,isolated,available,reserved FROM inventory_balance WHERE sku=:'sku';"),
-    "0|0|0|0",
+    sql(
+      "SELECT sum(waiting),sum(isolated),sum(available),sum(reserved) FROM inventory_balance WHERE sku=:'sku';",
+    ),
+    "0|0|1|0",
   );
   // Reconstruct each step independently from the immutable deltas, including held orders.
   const timeline = sql(`
@@ -99,18 +103,60 @@ try {
     "PICK|0|0|0|1",
     "PACK|0|0|0|1",
     "SHIP|0|0|0|0",
+    "ADJUST|0|0|0|0",
+    "AUTHORIZE|0|0|1|0",
+    "ADJUST|0|0|1|0",
+    "AUTHORIZE|0|0|2|0",
+    "SALE|0|0|2|0",
+    "RESERVE|0|0|1|1",
+    "SHORTAGE|0|0|2|0",
+    "REASSIGN|0|0|1|1",
+    "COUNT|0|0|1|1",
+    "RECOUNT|0|0|1|1",
+    "RESOLVE|0|0|1|1",
+    "APPROVE|0|0|0|1",
+    "PICK|0|0|0|1",
+    "PACK|0|0|0|1",
+    "SHIP|0|0|0|0",
+    "ADJUST|0|0|0|0",
+    "AUTHORIZE|0|0|1|0",
+    "ADJUST|0|0|1|0",
+    "AUTHORIZE|0|0|2|0",
+    "SALE|0|0|2|0",
+    "RESERVE|0|0|1|1",
+    "SHORTAGE|0|0|2|0",
+    "REASSIGN|0|0|1|1",
+    "COUNT|0|0|1|1",
+    "RECOUNT|0|0|1|1",
+    "SPOT|0|0|1|1",
+    "COUNT|0|0|1|1",
+    "RECOUNT|0|0|1|1",
+    "PAIR|0|0|1|1",
+    "RESOLVE|0|0|1|1",
+    "APPROVE|0|0|0|1",
+    "TRANSFER_IN|0|0|1|1",
+    "PICK|0|0|1|1",
+    "PACK|0|0|1|1",
+    "SHIP|0|0|1|0",
   ]);
+  assert.equal(
+    sql(
+      "SELECT count(*) FROM stock_count WHERE sku=:'sku' AND closed_at IS NOT NULL AND approved_by<>proposal_by;",
+    ),
+    "3",
+  );
   assert.equal(
     sql(
       "SELECT count(*) FROM logistics_event WHERE sku=:'sku' AND business_date <> (occurred_at AT TIME ZONE 'Asia/Tokyo')::date;",
     ),
     "0",
   );
+  assert.equal(sql(readFileSync(new URL("./inventory-check.sql", import.meta.url), "utf8")), "");
   console.log(
-    "Verified browser approval, split receipts, concurrent reservations, two shipments and ledger reconciliation",
+    "Verified browser approval, split receipts, concurrent reservations, four shipments, loss, relocation and ledger reconciliation",
   );
 } finally {
   sql(
-    `BEGIN; ALTER TABLE logistics_event DROP CONSTRAINT ${probe}; DROP SEQUENCE ${probe}; DELETE FROM logistics_event WHERE sku=:'sku'; DELETE FROM logistics_doc WHERE sku=:'sku'; DELETE FROM inventory_balance WHERE sku=:'sku'; DELETE FROM purchase_event WHERE sku=:'sku'; DELETE FROM purchase_request WHERE sku=:'sku'; DELETE FROM product_audit WHERE sku=:'sku'; DELETE FROM product WHERE sku=:'sku'; COMMIT;`,
+    `BEGIN; ALTER TABLE logistics_event DROP CONSTRAINT ${probe}; DROP SEQUENCE ${probe}; DELETE FROM logistics_event WHERE sku=:'sku'; DELETE FROM stock_count WHERE sku=:'sku'; DELETE FROM logistics_doc WHERE sku=:'sku'; DELETE FROM inventory_balance WHERE sku=:'sku'; DELETE FROM shelf WHERE warehouse='E01' AND bin='${spare}'; DELETE FROM purchase_event WHERE sku=:'sku'; DELETE FROM purchase_request WHERE sku=:'sku'; DELETE FROM product_audit WHERE sku=:'sku'; DELETE FROM product WHERE sku=:'sku'; COMMIT;`,
   );
 }

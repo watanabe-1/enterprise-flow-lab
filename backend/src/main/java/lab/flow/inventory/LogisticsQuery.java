@@ -26,8 +26,8 @@ class LogisticsQuery {
       admin = roles.contains("ROLE_admin");
     boolean purchasing = roles.contains("ROLE_purchasing");
     String scope = """
-    WHERE (? OR (? AND d.kind IN ('SALE','SHIPMENT','RETURN'))
-    OR (? AND d.kind='ADJUSTMENT') OR (? AND d.kind='ORDER' AND d.actor=?))
+    WHERE (? OR (? AND (d.kind IN ('SALE','SHIPMENT','RETURN') OR (d.kind='COUNT' AND d.source IS NOT NULL)))
+    OR (? AND d.kind IN ('ADJUSTMENT','COUNT')) OR (? AND d.kind='ORDER' AND d.actor=?))
     """;
     Object[] args = { warehouse, sales, admin, purchasing, login };
     var docs = db.queryForList(
@@ -37,7 +37,8 @@ class LogisticsQuery {
     var events = db.queryForList(
       """
       SELECT e.id,e.actor,e.action,e.number,e.source,e.previous_state,e.current_state,e.business_date,e.occurred_at,
-      e.warehouse,e.bin,e.sku,e.serial,e.waiting,e.isolated,e.available,e.reserved
+      e.warehouse,e.bin,e.sku,e.serial,e.waiting,e.isolated,e.available,e.reserved,
+      CASE WHEN e.action IN ('COUNT','RECOUNT') THEN (e.payload->>'quantity')::bigint END AS measurement
       FROM logistics_event e JOIN logistics_doc d ON d.number=e.number
       """ +
         scope +
@@ -48,12 +49,24 @@ class LogisticsQuery {
       warehouse || sales || admin
         ? db.queryForList(
             """
-            SELECT *, waiting+isolated+available+reserved AS physical
-            FROM inventory_balance ORDER BY warehouse,bin,sku,serial
+            SELECT b.*, waiting+isolated+available+reserved AS physical,
+              sc.number IS NOT NULL AS frozen, CASE WHEN sc.number IS NULL THEN b.available ELSE 0 END AS sellable
+            FROM inventory_balance b LEFT JOIN (SELECT * FROM stock_count WHERE closed_at IS NULL) sc
+            USING(warehouse,bin,sku,serial) ORDER BY warehouse,bin,sku,serial
+            """
+          )
+        : List.of();
+    var counts =
+      warehouse || admin
+        ? db.queryForList(
+            """
+            SELECT sc.*,d.state,d.source,d.actor,d.quantity AS planned FROM stock_count sc JOIN logistics_doc d USING(number) ORDER BY sc.batch,sc.bin
             """
           )
         : List.of();
     return Map.of(
+      "counts",
+      counts,
       "documents",
       docs,
       "events",

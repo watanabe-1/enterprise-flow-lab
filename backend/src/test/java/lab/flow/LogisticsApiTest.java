@@ -30,6 +30,12 @@ class LogisticsApiTest {
   String id = "T" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
   String call(String role, String path, Object input, int expected) throws Exception {
+    var result = exchange(role, path, input);
+    assertThat(result.statusCode()).as("%s %s", role, path).isEqualTo(expected);
+    return result.body();
+  }
+
+  HttpResponse<String> exchange(String role, String path, Object input) throws Exception {
     try (var client = HttpClient.newHttpClient()) {
       var req = HttpRequest.newBuilder(
         URI.create("http://localhost:" + port + "/api/" + path)
@@ -38,9 +44,7 @@ class LogisticsApiTest {
       if (input != null) req
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input)));
-      var result = client.send(req.build(), HttpResponse.BodyHandlers.ofString());
-      assertThat(result.statusCode()).as("%s %s", role, path).isEqualTo(expected);
-      return result.body();
+      return client.send(req.build(), HttpResponse.BodyHandlers.ofString());
     }
   }
 
@@ -151,6 +155,7 @@ class LogisticsApiTest {
 
   void cleanup() {
     db.update("DELETE FROM logistics_event WHERE sku=?", id);
+    db.update("DELETE FROM stock_count WHERE sku=?", id);
     db.update("DELETE FROM logistics_doc WHERE sku=?", id);
     db.update("DELETE FROM inventory_balance WHERE sku=?", id);
     db.update("DELETE FROM purchase_event WHERE sku=?", id);
@@ -593,6 +598,468 @@ class LogisticsApiTest {
           id
         )
       ).isOne();
+    } finally {
+      cleanup();
+    }
+  }
+
+  String countAction(String role, Map<String, Object> body, int expected) throws Exception {
+    String response = call(role, "logistics/counts", body, expected);
+    return expected == 200 ? json.readTree(response).get("number").asString() : "";
+  }
+
+  String issue(String so) throws Exception {
+    return countAction("warehouse", operation("SHORTAGE", so, "found", 0), 200);
+  }
+
+  String allocated() throws Exception {
+    store(receive(order(1), 1));
+    String so = sale(1);
+    assertThat(reserve(so)).isEqualTo("RESERVED");
+    return so;
+  }
+
+  String status(String number) {
+    return db.queryForObject(
+      "SELECT state FROM logistics_doc WHERE number=?",
+      String.class,
+      number
+    );
+  }
+
+  @Test
+  void shortageHoldsOrderAndBlocksStock() throws Exception {
+    product(false);
+    try {
+      String so = allocated();
+      var report = operation("SHORTAGE", so, "found", 0);
+      countAction("sales", report, 403);
+      String sc = countAction("warehouse", report, 200);
+      assertThat(sc).startsWith("SC-");
+      assertThat(countAction("warehouse", report, 200)).isEqualTo(sc);
+      report.put("found", 1);
+      countAction("warehouse", report, 409);
+      assertThat(status(so)).isEqualTo("HOLD");
+      balance(0, 0, 1, 0);
+      post("sales", operation("RESERVE", so), 409);
+      post("warehouse", operation("PICK", so), 409);
+      post("warehouse", operation("SHIP", so), 409);
+      post("warehouse", operation("RECEIVE", order(1), "quantity", 1), 409);
+      assertThat(call("warehouse", "logistics", null, 200)).contains(sc, "frozen");
+    } finally {
+      cleanup();
+    }
+  }
+
+  void extraShelf() {
+    db.update("INSERT INTO shelf(warehouse,bin) VALUES ('E01',?)", id);
+  }
+
+  void supply(String bin, String serial) throws Exception {
+    String req = request(1);
+    call("approver", "purchase-requests/" + req + "/approve", Map.of(), 200);
+    post(
+      "purchasing",
+      operation("ORDER", req, "partner", "HAZUKI", "warehouse", "E01", "bin", bin),
+      200
+    );
+    String gr = post("warehouse", operation("RECEIVE", req, "quantity", 1, "serial", serial), 200);
+    store(gr);
+  }
+
+  void dispose() {
+    cleanup();
+    db.update("DELETE FROM shelf WHERE warehouse='E01' AND bin=?", id);
+  }
+
+  @Test
+  void competingReassignments() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String a = allocated();
+      issue(a);
+      supply(id, "");
+      String bin = id + "B";
+      db.update("INSERT INTO shelf VALUES ('E01',?)", bin);
+      supply(bin, "");
+      String b = sale(1, "", "E01", bin);
+      reserve(b);
+      issue(b);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var left = pool.submit(() -> {
+          barrier.await();
+          return exchange(
+            "sales",
+            "logistics/counts",
+            operation("REASSIGN", a, "bin", id)
+          ).statusCode();
+        });
+        var right = pool.submit(() -> {
+          barrier.await();
+          return exchange(
+            "sales",
+            "logistics/counts",
+            operation("REASSIGN", b, "bin", id)
+          ).statusCode();
+        });
+        assertThat(List.of(left.get(), right.get())).containsExactlyInAnyOrder(200, 409);
+        assertThat(List.of(status(a), status(b))).containsExactlyInAnyOrder("RESERVED", "HOLD");
+        assertThat(
+          db.queryForObject(
+            "SELECT reserved FROM inventory_balance WHERE sku=? AND bin=?",
+            Integer.class,
+            id,
+            id
+          )
+        ).isOne();
+      }
+    } finally {
+      dispose();
+      db.update("DELETE FROM shelf WHERE bin=?", id + "B");
+    }
+  }
+
+  @Test
+  void explicitUnitChange() throws Exception {
+    product(true);
+    try {
+      extraShelf();
+      supply("A-01", "S1");
+      supply(id, "S2");
+      String so = sale(1, "S1", "E01", "A-01");
+      reserve(so);
+      issue(so);
+      var change = operation("REASSIGN", so, "bin", id, "serial", "S2", "previousSerial", "S1");
+      countAction("warehouse", change, 403);
+      countAction("sales", change, 400);
+      change.put("confirmed", true);
+      assertThat(countAction("sales", change, 200)).isEqualTo(so);
+      assertThat(countAction("sales", change, 200)).isEqualTo(so);
+      assertThat(status(so)).isEqualTo("RESERVED");
+      ship(so);
+    } finally {
+      dispose();
+    }
+  }
+
+  String measure(String no, String action, int qty) throws Exception {
+    countAction("warehouse", operation(action, no, "quantity", qty), 200);
+    return status(no);
+  }
+
+  String spot(String bin) throws Exception {
+    return countAction(
+      "warehouse",
+      operation("SPOT", null, "warehouse", "E01", "sku", id, "bin", bin),
+      200
+    );
+  }
+
+  @Test
+  void cycleAndRecount() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      supply("A-01", "");
+      supply(id, "");
+      var start = operation(
+        "CYCLE",
+        null,
+        "warehouse",
+        "E01",
+        "sku",
+        id,
+        "bins",
+        List.of(id, "A-01")
+      );
+      String batch = countAction("warehouse", start, 200);
+      var ids = db.queryForList(
+        "SELECT number FROM stock_count WHERE batch=? ORDER BY bin",
+        String.class,
+        batch
+      );
+      assertThat(ids).hasSize(2);
+      String a = ids.getFirst(),
+        b = ids.getLast();
+      assertThat(
+        db.queryForObject(
+          "SELECT counted IS NULL FROM stock_count WHERE number=?",
+          Boolean.class,
+          a
+        )
+      ).isTrue();
+      assertThat(measure(a, "COUNT", 0)).isEqualTo("RECOUNT");
+      countAction("warehouse", operation("COUNT", a, "quantity", 0), 409);
+      assertThat(measure(a, "RECOUNT", 1)).isEqualTo("DISPUTED");
+      assertThat(measure(a, "RECOUNT", 1)).isEqualTo("MATCHED");
+      assertThat(status(b)).isEqualTo("FROZEN");
+      post("sales", operation("RESERVE", sale(1, "", "E01", id)), 409);
+      assertThat(measure(b, "COUNT", 1)).isEqualTo("MATCHED");
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void serialScanOncePerRound() throws Exception {
+    product(true);
+    try {
+      extraShelf();
+      supply("A-01", "S-1");
+      var start = operation(
+        "CYCLE",
+        null,
+        "warehouse",
+        "E01",
+        "sku",
+        id,
+        "bins",
+        List.of("A-01", id),
+        "serial",
+        "S-1"
+      );
+      var no = countAction("warehouse", start, 200);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-2"), 400);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 200);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 409);
+      var other = db.queryForObject(
+        "SELECT number FROM stock_count WHERE batch=? AND number<>?",
+        String.class,
+        no,
+        no
+      );
+      countAction("warehouse", operation("COUNT", other, "quantity", 1, "serial", "S-1"), 409);
+      countAction("warehouse", operation("COUNT", other, "quantity", 0), 200);
+    } finally {
+      dispose();
+    }
+  }
+
+  void recount(String no, int n) throws Exception {
+    assertThat(measure(no, "COUNT", n)).isEqualTo("RECOUNT");
+    assertThat(measure(no, "RECOUNT", n)).isEqualTo("DIFFERENCE");
+  }
+
+  Map<String, Object> cause(String no, String cause) {
+    return operation("RESOLVE", no, "cause", cause, "evidence", "現場確認");
+  }
+
+  long total() {
+    return db.queryForObject(
+      "SELECT sum(available+reserved+waiting+isolated) FROM inventory_balance WHERE sku=?",
+      Long.class,
+      id
+    );
+  }
+
+  void failHistory(String action, String role, Map<String, Object> cmd) throws Exception {
+    // action is a literal from this test suite. The SKU is generated ASCII.
+    String name = "fail_" + id;
+    db.execute(
+      "ALTER TABLE logistics_event ADD CONSTRAINT " +
+        name +
+        " CHECK (action <> '" +
+        action +
+        "' OR sku <> '" +
+        id +
+        "') NOT VALID"
+    );
+    try {
+      countAction(role, cmd, 500);
+    } finally {
+      db.execute("ALTER TABLE logistics_event DROP CONSTRAINT " + name);
+    }
+  }
+
+  @Test
+  void lossAfterShipmentAndRecovery() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String so = allocated();
+      supply(id, "");
+      var report = operation("SHORTAGE", so, "found", 0);
+      failHistory("SHORTAGE", "warehouse", report);
+      assertThat(status(so)).isEqualTo("RESERVED");
+      balance(0, 0, 0, 1);
+      String no = countAction("warehouse", report, 200);
+      var retry = operation("REASSIGN", so, "bin", id);
+      failHistory("REASSIGN", "sales", retry);
+      assertThat(status(so)).isEqualTo("HOLD");
+      assertThat(total()).isEqualTo(2);
+      countAction("sales", retry, 200);
+      countAction("sales", retry, 200);
+      ship(so);
+      assertThat(status(no)).isEqualTo("FROZEN");
+      recount(no, 0);
+      countAction("warehouse", cause(no, "UNKNOWN"), 200);
+      assertThat(status(no)).isEqualTo("DIFFERENCE");
+      countAction("warehouse", cause(no, "LOSS"), 200);
+      var approval = operation("APPROVE", no);
+      countAction("warehouse", approval, 403);
+      // Simulate an applicant subsequently granted the admin role.
+      String admin = json
+        .readTree(call("admin", "logistics", null, 200))
+        .get("login")
+        .asString();
+      String proposer = db.queryForObject(
+        "SELECT proposal_by FROM stock_count WHERE number=?",
+        String.class,
+        no
+      );
+      db.update("UPDATE stock_count SET proposal_by=? WHERE number=?", admin, no);
+      countAction("admin", approval, 403);
+      db.update("UPDATE stock_count SET proposal_by=? WHERE number=?", proposer, no);
+      failHistory("APPROVE", "admin", approval);
+      assertThat(status(no)).isEqualTo("REVIEW");
+      assertThat(total()).isOne();
+      countAction("admin", approval, 200);
+      countAction("admin", approval, 200);
+      countAction("admin", operation("APPROVE", no), 409);
+      assertThat(total()).isZero();
+      assertThat(status(so)).isEqualTo("SHIPPED");
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void relocationBothOrNeither() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String so = allocated();
+      supply(id, "");
+      var first = issue(so);
+      countAction("sales", operation("REASSIGN", so, "bin", id), 200);
+      var second = spot(id);
+      recount(first, 0);
+      recount(second, 2);
+      var move = cause(first, "MISPLACED");
+      move.put("paired", second);
+      countAction("warehouse", move, 200);
+      var approval = operation("APPROVE", first);
+      failHistory("TRANSFER_IN", "admin", approval);
+      assertThat(status(first)).isEqualTo("REVIEW");
+      assertThat(status(second)).isEqualTo("REVIEW");
+      balance(0, 0, 1, 0);
+      assertThat(total()).isEqualTo(2);
+      countAction("admin", approval, 200);
+      balance(0, 0, 0, 0);
+      assertThat(total()).isEqualTo(2);
+      assertThat(status(second)).isEqualTo("CLOSED");
+      ship(so);
+      assertThat(total()).isOne();
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void falseAlarmLeavesOtherShelfFrozen() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      var so = allocated();
+      supply(id, "");
+      var no = issue(so);
+      countAction("sales", operation("REASSIGN", so, "bin", id), 200);
+      var other = spot(id);
+      assertThat(measure(no, "COUNT", 1)).isEqualTo("MATCHED");
+      countAction("warehouse", cause(no, "FALSE_ALARM"), 200);
+      assertThat(status(other)).isEqualTo("FROZEN");
+      post("warehouse", operation("PICK", so), 409);
+      assertThat(status(so)).isEqualTo("RESERVED");
+      assertThat(total()).isEqualTo(2);
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void cancellationAndReassignmentSerialize() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String so = allocated();
+      supply(id, "");
+      issue(so);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var left = pool.submit(() -> {
+          barrier.await();
+          return exchange(
+            "sales",
+            "logistics/counts",
+            operation("REASSIGN", so, "bin", id)
+          ).statusCode();
+        });
+        var right = pool.submit(() -> {
+          barrier.await();
+          return exchange("sales", "logistics", operation("CANCEL", so)).statusCode();
+        });
+        assertThat(left.get()).isIn(200, 409);
+        assertThat(right.get()).isEqualTo(200);
+      }
+      assertThat(status(so)).isEqualTo("CANCELLED");
+      assertThat(
+        db.queryForObject("SELECT sum(reserved) FROM inventory_balance WHERE sku=?", Long.class, id)
+      ).isZero();
+      assertThat(total()).isEqualTo(2);
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void damageAndMissingPosting() throws Exception {
+    product(false);
+    try {
+      supply("A-01", "");
+      var no = spot("A-01");
+      measure(no, "COUNT", 1);
+      var damage = cause(no, "DAMAGE");
+      damage.put("quantity", 2);
+      countAction("warehouse", damage, 409);
+      damage.put("quantity", 1);
+      countAction("warehouse", damage, 200);
+      balance(0, 0, 1, 0);
+      countAction("admin", operation("APPROVE", no), 200);
+      balance(0, 1, 0, 0);
+      var original = post(
+        "warehouse",
+        operation(
+          "ADJUST",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "reason",
+          "入庫記録漏れ"
+        ),
+        200
+      );
+      no = spot("A-01");
+      recount(no, 2);
+      var missing = cause(no, "OMISSION");
+      missing.put("original", no);
+      countAction("warehouse", missing, 409);
+      missing.put("original", original);
+      countAction("warehouse", missing, 200);
+      post("admin", operation("AUTHORIZE", original), 409);
+      var approve = operation("APPROVE", no);
+      countAction("admin", approve, 200);
+      countAction("admin", approve, 200);
+      post("admin", operation("AUTHORIZE", original), 409);
+      balance(0, 1, 1, 0);
+      assertThat(status(original)).isEqualTo("ADJUSTED");
     } finally {
       cleanup();
     }

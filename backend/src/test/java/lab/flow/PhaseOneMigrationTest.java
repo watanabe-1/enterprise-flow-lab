@@ -81,6 +81,35 @@ class PhaseOneMigrationTest {
       assertThat(documents).hasSize(2);
       assertThat(transitions).hasSize(3);
 
+      var logistics = Flyway.configure().dataSource(source).schemas(schema).target("8").load();
+      assertThat(logistics.migrate().migrationsExecuted).isEqualTo(3);
+      db.execute(
+        """
+        INSERT INTO %1$s.logistics_doc(number,kind,actor,partner_id,warehouse,bin,sku,serial,quantity,state)
+        VALUES ('AD-99','ADJUSTMENT','warehouse',NULL,'E01','A-01','AC-001','',3,'ADJUSTED'),('SO-100','SALE','sales','HOKA','E01','A-01','AC-001','',1,'RESERVED');
+        INSERT INTO %1$s.inventory_balance(warehouse,bin,sku,serial,available,reserved)
+        VALUES ('E01','A-01','AC-001','',2,1);
+        INSERT INTO %1$s.logistics_event(actor,action,request_key,payload,number,current_state,business_date,occurred_at,warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+        VALUES ('warehouse','ADJUST',gen_random_uuid(),'{}','AD-99','PROPOSED',CURRENT_DATE,now(),'E01','A-01','AC-001','',0,0,0,0),
+        ('admin','AUTHORIZE',gen_random_uuid(),'{}','AD-99','ADJUSTED',CURRENT_DATE,now(),'E01','A-01','AC-001','',0,0,3,0),
+        ('sales','SALE',gen_random_uuid(),'{}','SO-100','NEW',CURRENT_DATE,now(),'E01','A-01','AC-001','',0,0,0,0),
+        ('sales','RESERVE',gen_random_uuid(),'{}','SO-100','RESERVED',CURRENT_DATE,now(),'E01','A-01','AC-001','',0,0,-1,1);
+              """.formatted(schema)
+      );
+      String documentsSql =
+        "SELECT to_jsonb(d)::text FROM " + schema + ".logistics_doc d ORDER BY number";
+      String balancesSql =
+        "SELECT to_jsonb(b)::text FROM " +
+        schema +
+        ".inventory_balance b ORDER BY warehouse,bin,sku,serial";
+      String ledgerSql =
+        "SELECT to_jsonb(e)::text FROM " + schema + ".logistics_event e ORDER BY id";
+      var orders = db.queryForList(documentsSql, String.class);
+      var balances = db.queryForList(balancesSql, String.class);
+      var entries = db.queryForList(ledgerSql, String.class);
+      assertThat(orders).hasSize(2);
+      assertThat(balances).hasSize(1);
+      assertThat(entries).hasSize(4);
       var latest = Flyway.configure().dataSource(source).schemas(schema).load();
       latest.migrate();
       latest.validate();
@@ -89,6 +118,9 @@ class PhaseOneMigrationTest {
       assertThat(db.queryForList(events, String.class)).isEqualTo(history);
       assertThat(db.queryForList(requests, String.class)).isEqualTo(documents);
       assertThat(db.queryForList(actions, String.class)).isEqualTo(transitions);
+      assertThat(db.queryForList(documentsSql, String.class)).isEqualTo(orders);
+      assertThat(db.queryForList(balancesSql, String.class)).isEqualTo(balances);
+      assertThat(db.queryForList(ledgerSql, String.class)).isEqualTo(entries);
     } finally {
       db.execute("DROP SCHEMA " + schema + " CASCADE");
     }

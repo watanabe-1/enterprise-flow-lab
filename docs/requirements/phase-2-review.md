@@ -69,4 +69,4 @@ JaCoCoの行カバレッジは物流341/345、取引先17/17、購買86/86、商
 
 **後続へ移管**　休日を含む納期計算の前に[営業日 #27](https://github.com/watanabe-1/enterprise-flow-lab/issues/27)、会計連携の実装前に[通貨・税・勘定科目 #28](https://github.com/watanabe-1/enterprise-flow-lab/issues/28)を整備する。今回の記録は日本時間の業務日と記録時刻まで。請求・決済・仕訳は未実装。検収・出荷・返品の認識時点、税、端数処理、締め後訂正を決めてから金額を計上する。
 
-[Phase 3の実習](../curriculum/guide.md#p3)では、今回の分納と出荷を[会計演習](../accounting/policy.md)につなぐ。本人の最初の確認問題「引当で実在庫を減らさない理由は何か」は未回答のまま残す。
+[Phase 3の実習](../curriculum/guide.md#p3)では、今回の分納と出荷を[会計演習](../accounting/policy.md)につなぐ。レビュー後に本人が引当の確認問題に回答し、会計連携前に[Phase 2.5の実習](phase-2-5-goal.md)を追加した。
