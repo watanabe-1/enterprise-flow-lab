@@ -742,4 +742,88 @@ class LogisticsApiTest {
       dispose();
     }
   }
+
+  String measure(String no, String action, int qty) throws Exception {
+    countAction("warehouse", operation(action, no, "quantity", qty), 200);
+    return status(no);
+  }
+
+  String spot(String bin) throws Exception {
+    return countAction(
+      "warehouse",
+      operation("SPOT", null, "warehouse", "E01", "sku", id, "bin", bin),
+      200
+    );
+  }
+
+  @Test
+  void cycleAndRecount() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      supply("A-01", "");
+      supply(id, "");
+      var start = operation(
+        "CYCLE",
+        null,
+        "warehouse",
+        "E01",
+        "sku",
+        id,
+        "bins",
+        List.of(id, "A-01")
+      );
+      String batch = countAction("warehouse", start, 200);
+      var ids = db.queryForList(
+        "SELECT number FROM stock_count WHERE batch=? ORDER BY bin",
+        String.class,
+        batch
+      );
+      assertThat(ids).hasSize(2);
+      String a = ids.getFirst(),
+        b = ids.getLast();
+      assertThat(
+        db.queryForObject(
+          "SELECT counted IS NULL FROM stock_count WHERE number=?",
+          Boolean.class,
+          a
+        )
+      ).isTrue();
+      assertThat(measure(a, "COUNT", 0)).isEqualTo("RECOUNT");
+      countAction("warehouse", operation("COUNT", a, "quantity", 0), 409);
+      assertThat(measure(a, "RECOUNT", 1)).isEqualTo("DISPUTED");
+      assertThat(measure(a, "RECOUNT", 1)).isEqualTo("MATCHED");
+      assertThat(status(b)).isEqualTo("FROZEN");
+      post("sales", operation("RESERVE", sale(1, "", "E01", id)), 409);
+      assertThat(measure(b, "COUNT", 1)).isEqualTo("MATCHED");
+    } finally {
+      dispose();
+    }
+  }
+
+  @Test
+  void serialScanOncePerRound() throws Exception {
+    product(true);
+    try {
+      supply("A-01", "S-1");
+      var start = operation(
+        "SPOT",
+        null,
+        "warehouse",
+        "E01",
+        "sku",
+        id,
+        "bin",
+        "A-01",
+        "serial",
+        "S-1"
+      );
+      var no = countAction("warehouse", start, 200);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-2"), 400);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 200);
+      countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 409);
+    } finally {
+      cleanup();
+    }
+  }
 }

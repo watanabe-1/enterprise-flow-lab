@@ -70,6 +70,8 @@ class StockCounts {
     return switch (c.action()) {
       case "SHORTAGE" -> report(ticket);
       case "REASSIGN" -> reassign(ticket);
+      case "CYCLE", "SPOT" -> start(ticket);
+      case "COUNT", "RECOUNT" -> record(ticket);
       // ROUTES
       default -> throw new IllegalArgumentException();
     };
@@ -240,5 +242,113 @@ class StockCounts {
       target.quantity(),
       0
     );
+  }
+
+  private Result start(Ticket t) {
+    Command c = t.c();
+    valid(c.ref() == null && has(c.warehouse()) && has(c.sku()) && c.found() == null);
+    check(products.known(c.sku()));
+    String serial = c.serial() == null ? "" : c.serial();
+    var bins = new TreeSet<String>();
+    if (c.action().equals("SPOT")) {
+      valid(has(c.bin()) && c.bins() == null);
+      bins.add(c.bin());
+    } else {
+      valid(c.bins() != null && c.bins().size() >= 2 && c.bins().size() <= 50);
+      for (String bin : c.bins()) valid(has(bin) && bins.add(bin));
+    }
+    String batch = null;
+    int i = 0;
+    for (String bin : bins) {
+      check(
+        db.queryForObject(
+          "SELECT EXISTS(SELECT 1 FROM shelf WHERE warehouse=? AND bin=?)",
+          Boolean.class,
+          c.warehouse(),
+          bin
+        )
+      );
+      Line line = new Line(c.sku(), c.warehouse(), bin, serial, 1, null);
+      validateUnit(line, products.serialized(line.sku()));
+      long baseline = gate.open(line);
+      String no = begin(t, line, baseline, batch);
+      if (batch == null) batch = no;
+      log(t, i == 0 ? c.action() : "CYCLE_" + i, no, line, null, "FROZEN", 0, 0, 0);
+      i++;
+    }
+    return new Result(batch, "FROZEN");
+  }
+
+  record Count(
+    String no,
+    Line line,
+    String state,
+    long baseline,
+    Long counted,
+    Long recounted,
+    String proposer,
+    String cause,
+    String paired
+  ) {}
+
+  private Count ticket(String number) {
+    valid(has(number));
+    var records = db.query(
+      """
+      SELECT s.*,d.state FROM stock_count s JOIN logistics_doc d USING(number)
+      WHERE s.number=? AND closed_at IS NULL FOR UPDATE OF s,d
+      """,
+      (r, i) ->
+        new Count(
+          number,
+          new Line(
+            r.getString("sku"),
+            r.getString("warehouse"),
+            r.getString("bin"),
+            r.getString("serial"),
+            1,
+            null
+          ),
+          r.getString("state"),
+          r.getLong("baseline"),
+          r.getObject("counted", Long.class),
+          r.getObject("recounted", Long.class),
+          r.getString("proposal_by"),
+          r.getString("cause"),
+          r.getString("paired")
+        ),
+      number
+    );
+    check(records.size() == 1);
+    return records.getFirst();
+  }
+
+  private Result record(Ticket t) {
+    var c = t.c();
+    Count count = ticket(c.ref());
+    Line line = count.line();
+    boolean initial = c.action().equals("COUNT");
+    check(
+      initial
+        ? count.state().equals("FROZEN")
+        : Set.of("RECOUNT", "DISPUTED").contains(count.state())
+    );
+    valid(c.quantity() != null && c.quantity() >= 0 && c.quantity() <= Integer.MAX_VALUE);
+    if (!line.serial().isEmpty()) {
+      valid(c.quantity() <= 1);
+      if (c.quantity() == 1) valid(line.serial().equals(c.serial()));
+    }
+    check(gate.lock(line) == count.baseline());
+    long measured = c.quantity();
+    String next = measured == count.baseline() ? "MATCHED" : "DIFFERENCE";
+    if (initial && measured != count.baseline()) next = "RECOUNT";
+    if (
+      !initial &&
+      !Objects.equals(count.recounted() == null ? count.counted() : count.recounted(), c.quantity())
+    ) next = "DISPUTED";
+    if (initial) db.update("UPDATE stock_count SET counted=? WHERE number=?", measured, count.no());
+    else db.update("UPDATE stock_count SET recounted=? WHERE number=?", measured, count.no());
+    db.update("UPDATE logistics_doc SET state=? WHERE number=?", next, count.no());
+    return log(t, c.action(), count.no(), line, count.state(), next, 0, 0, 0);
   }
 }
