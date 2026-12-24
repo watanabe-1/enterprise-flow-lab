@@ -1,6 +1,55 @@
 * {
   box-sizing: border-box;
 }
+.warehouse {
+  max-width: 1180px;
+}
+.warehouse fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.warehouse details {
+  margin: 1rem 0;
+  background: #fff;
+  border: 1px solid #dae4e8;
+  padding: 14px;
+  border-radius: 10px;
+}
+.warehouse summary {
+  cursor: pointer;
+  color: #075d56;
+  font-weight: 700;
+}
+.warehouse article {
+  padding: 18px 0;
+  border-top: 1px solid #dfe7ef;
+  overflow-wrap: anywhere;
+}
+.warehouse article p {
+  margin: 0.5rem 0;
+}
+.warehouse article span {
+  color: #075d56;
+  font-weight: bold;
+}
+.warehouse article form {
+  display: inline-flex;
+  margin: 6px 10px 0 0;
+}
+.warehouse .requests input[type="checkbox"] {
+  width: 20px;
+}
+.warehouse code {
+  white-space: nowrap;
+}
+.warehouse form label {
+  min-width: 0;
+}
+.warehouse form input {
+  max-width: 100%;
+}
 header a {
   color: #bdece3;
 }

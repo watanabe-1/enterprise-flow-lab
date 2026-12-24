@@ -518,4 +518,83 @@ class LogisticsApiTest {
       cleanup();
     }
   }
+
+  @Test
+  void stoppedSupplierAndVisibility() throws Exception {
+    product(false);
+    var supplier = new HashMap<String, Object>(
+      Map.of(
+        "id",
+        id,
+        "name",
+        "移行試験用",
+        "role",
+        "SUPPLIER",
+        "start",
+        "2020-01-01",
+        "end",
+        "2099-12-31",
+        "stopped",
+        false
+      )
+    );
+    try {
+      call("admin", "partners", supplier, 200);
+      String no = request(1);
+      call("approver", "purchase-requests/" + no + "/approve", Map.of(), 200);
+      var order = operation("ORDER", no, "partner", id, "warehouse", "E01", "bin", "A-01");
+      post("purchasing", order, 200);
+      supplier.put("stopped", true);
+      call("admin", "partners", supplier, 200);
+      assertThat(post("purchasing", order, 200)).isEqualTo(no);
+      String next = request(1);
+      call("approver", "purchase-requests/" + next + "/approve", Map.of(), 200);
+      post(
+        "purchasing",
+        operation("ORDER", next, "partner", id, "warehouse", "E01", "bin", "A-01"),
+        409
+      );
+      assertThat(call("purchasing", "logistics", null, 200))
+        .contains(id)
+        .doesNotContain(order.get("key").toString(), "payload");
+      for (String role : List.of("approver", "west", "sales", "admin"))
+        assertThat(call(role, "logistics", null, 200)).doesNotContain(id);
+      call("accounting", "logistics", null, 403);
+      store(receive(no, 1));
+      balance(0, 0, 1, 0);
+    } finally {
+      cleanup();
+      db.update("DELETE FROM partner_role WHERE partner_id=?", id);
+      db.update("DELETE FROM partner WHERE id=?", id);
+    }
+  }
+
+  @Test
+  void concurrentReceiptReplay() throws Exception {
+    product(false);
+    try {
+      String po = order(1);
+      var data = operation("RECEIVE", po, "quantity", 1);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      java.util.concurrent.Callable<String> task = () -> {
+        barrier.await();
+        return post("warehouse", data, 200);
+      };
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var a = pool.submit(task);
+        var b = pool.submit(task);
+        assertThat(a.get()).isEqualTo(b.get());
+      }
+      balance(1, 0, 0, 0);
+      assertThat(
+        db.queryForObject(
+          "SELECT count(*) FROM logistics_event WHERE sku=? AND action='RECEIVE'",
+          Integer.class,
+          id
+        )
+      ).isOne();
+    } finally {
+      cleanup();
+    }
+  }
 }

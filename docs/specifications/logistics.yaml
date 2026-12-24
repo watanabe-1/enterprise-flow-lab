@@ -1,0 +1,208 @@
+openapi: 3.1.1
+info: {title: 入出庫・在庫管理, version: "1.0"}
+security: [{bearer: []}]
+paths:
+  /api/partners:
+    get:
+      operationId: get_partners
+      parameters:
+        - {in: query, name: role, schema: {enum: [SUPPLIER, CUSTOMER]}}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"type":"array","items":{"$ref":"#/components/schemas/Partner"}}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+    post:
+      operationId: post_partners
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Partner"}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Partner"}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+        '400': {description: 入力不正}
+        '409': {description: 状態不整合または重複}
+  /api/shelves:
+    get:
+      operationId: get_shelves
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"type":"array","items":{"$ref":"#/components/schemas/Shelf"}}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+    post:
+      operationId: post_shelves
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Shelf"}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Shelf"}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+        '400': {description: 入力不正}
+        '409': {description: 状態不整合または重複}
+  /api/logistics:
+    get:
+      operationId: get_logistics
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Board"}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+    post:
+      operationId: post_logistics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Command"}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Result"}
+        '401': {description: 未認証}
+        '403': {description: 権限不足}
+        '500': {description: 保存・取得失敗}
+        '400': {description: 入力不正}
+        '409': {description: 状態不整合または重複}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Partner:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, start, end, stopped]
+      properties:
+        id: {"type":"string"}
+        name: {"type":"string"}
+        role: {"enum":["SUPPLIER","CUSTOMER"]}
+        start: {"type":"string","format":"date"}
+        end: {"type":"string","format":"date"}
+        stopped: {"type":"boolean"}
+    Shelf:
+      type: object
+      additionalProperties: false
+      required: [warehouse, bin]
+      properties:
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+    Command:
+      type: object
+      additionalProperties: false
+      required: [action, key]
+      properties:
+        action: {"enum":["ORDER","RECEIVE","ACCEPT","REJECT","STORE","SALE","RESERVE","CANCEL","PICK","PACK","SHIP","RETURN","RELEASE","DEFECT","ADJUST","AUTHORIZE"]}
+        key: {"type":"string","format":"uuid"}
+        ref: {"type":"string"}
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        partner: {"type":"string"}
+        quantity: {"type":"integer","format":"int32"}
+        reason: {"type":"string"}
+    Result:
+      type: object
+      additionalProperties: false
+      required: [number, state]
+      properties:
+        number: {"type":"string"}
+        state: {"type":"string"}
+    Stock:
+      type: object
+      additionalProperties: false
+      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, physical]
+      properties:
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        waiting: {"type":"integer"}
+        isolated: {"type":"integer"}
+        available: {"type":"integer"}
+        reserved: {"type":"integer"}
+        physical: {"type":"integer"}
+    Document:
+      type: object
+      additionalProperties: false
+      required: [warehouse, bin, number, kind, source, request_no, actor, partner_id, sku, serial, quantity, processed, state, reason]
+      properties:
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        number: {"type":"string"}
+        kind: {"type":"string"}
+        source: {"type":["string","null"]}
+        request_no: {"type":["string","null"]}
+        actor: {"type":"string"}
+        partner_id: {"type":["string","null"]}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        quantity: {"type":"integer"}
+        processed: {"type":"integer"}
+        state: {"type":"string"}
+        reason: {"type":["string","null"]}
+    Event:
+      type: object
+      additionalProperties: false
+      required: [warehouse, bin, sku, serial, waiting, isolated, available, reserved, id, actor, action, number, source, previous_state, current_state, business_date, occurred_at]
+      properties:
+        warehouse: {"type":"string"}
+        bin: {"type":"string"}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        waiting: {"type":"integer"}
+        isolated: {"type":"integer"}
+        available: {"type":"integer"}
+        reserved: {"type":"integer"}
+        id: {"type":"integer"}
+        actor: {"type":"string"}
+        action: {"type":"string"}
+        number: {"type":"string"}
+        source: {"type":["string","null"]}
+        previous_state: {"type":["string","null"]}
+        current_state: {"type":"string"}
+        business_date: {"type":"string","format":"date"}
+        occurred_at: {"type":"string","format":"date-time"}
+    Board:
+      type: object
+      additionalProperties: false
+      required: [documents, events, stock, login, warehouse, sales, admin, purchasing]
+      properties:
+        documents: {"type":"array","items":{"$ref":"#/components/schemas/Document"}}
+        events: {"type":"array","items":{"$ref":"#/components/schemas/Event"}}
+        stock: {"type":"array","items":{"$ref":"#/components/schemas/Stock"}}
+        login: {"type":"string"}
+        warehouse: {"type":"boolean"}
+        sales: {"type":"boolean"}
+        admin: {"type":"boolean"}
+        purchasing: {"type":"boolean"}

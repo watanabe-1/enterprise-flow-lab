@@ -31,6 +31,11 @@ export default async function Home() {
     );
   const roles = await me.json();
   return (
-    <Catalog token={token} admin={roles.admin === true} purchasing={roles.purchasing === true} />
+    <Catalog
+      logistics={roles.logistics === true}
+      token={token}
+      admin={roles.admin === true}
+      purchasing={roles.purchasing === true}
+    />
   );
 }

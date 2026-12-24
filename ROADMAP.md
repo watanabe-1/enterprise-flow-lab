@@ -1,6 +1,6 @@
 # ロードマップ
 
-[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を検証済み。Phase 2の実習を開始できる。発注・受注の実装前に[取引先 #25](https://github.com/watanabe-1/enterprise-flow-lab/issues/25)を整える。学習完了は本人が実習後に記録する。
+[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を検証済み。[Phase 2の実習](docs/development/logistics.md)では取引先、棚番、分納から同時引当・返品までを追う。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|
@@ -21,6 +21,5 @@
 
 ## 未確定事項
 
-- P2の設計時に分納・返品時のシリアル再利用と在庫差異承認を決める。
 - P3前に認識基準、端数、税、外貨、締め後訂正を確定する。
 - イメージ配布前に第三者表示を確認する。クラウド費用や外部デプロイは別途承認を得る。

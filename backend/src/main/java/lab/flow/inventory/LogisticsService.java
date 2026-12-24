@@ -240,9 +240,39 @@ class LogisticsService {
     );
   }
 
+  private void ensureNewUnit(Line line) {
+    if (line.serial().isEmpty()) return;
+    db.queryForObject(
+      "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
+      Object.class,
+      "unit/" + line.sku() + "/" + line.serial()
+    );
+    check(
+      Boolean.FALSE.equals(
+        db.queryForObject(
+          """
+          SELECT EXISTS(SELECT 1 FROM logistics_doc WHERE sku=? AND serial=?
+            AND (kind='RECEIPT' OR (kind='ADJUSTMENT' AND quantity>0 AND state='ADJUSTED')))
+          """,
+          Boolean.class,
+          line.sku(),
+          line.serial()
+        )
+      )
+    );
+  }
+
   @Transactional
   public Result execute(Command c, String login) {
     valid(c.key() != null && has(c.action()));
+    boolean newLine = Set.of("SALE", "ADJUST").contains(c.action());
+    boolean placed = newLine || c.action().equals("ORDER");
+    boolean unit = newLine || Set.of("RECEIVE", "RETURN").contains(c.action());
+    valid(placed || (c.warehouse() == null && c.bin() == null));
+    valid(unit || (c.serial() == null && c.quantity() == null));
+    valid(newLine || c.action().equals("RETURN") || c.sku() == null);
+    valid(Set.of("ORDER", "SALE", "RETURN").contains(c.action()) || c.partner() == null);
+    valid(c.action().equals("ADJUST") || c.reason() == null);
     String payload = json.writeValueAsString(c);
     // Serialize only retries for this actor and action. A collision only adds waiting.
     db.queryForObject(
@@ -295,6 +325,7 @@ class LogisticsService {
         check(qty <= item.quantity() - po.processed());
         line = new Line(item.sku(), item.warehouse(), item.bin(), serial(c), qty, item.partner());
         validateUnit(line, products.serialized(item.sku()));
+        ensureNewUnit(line);
         transition(po, qty == item.quantity() - po.processed() ? "RECEIVED" : "PARTIAL", qty);
         state = "WAITING";
         number = create("RECEIPT", "GR-", po.number(), login, line, state, null);
@@ -426,18 +457,7 @@ class LogisticsService {
         check(products.known(c.sku()));
         line = new Line(c.sku(), c.warehouse(), c.bin(), serial(c), c.quantity(), null);
         validateUnit(line, products.serialized(c.sku()));
-        if (!line.serial().isEmpty() && line.quantity() > 0) {
-          check(
-            Boolean.FALSE.equals(
-              db.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM logistics_doc WHERE sku=? AND serial=? AND kind IN ('RECEIPT','SHIPMENT'))",
-                Boolean.class,
-                line.sku(),
-                line.serial()
-              )
-            )
-          );
-        }
+        if (line.quantity() > 0) ensureNewUnit(line);
         state = "PROPOSED";
         number = create("ADJUSTMENT", "AD-", null, login, line, state, c.reason());
       }
@@ -448,7 +468,10 @@ class LogisticsService {
         number = doc.number();
         prior = doc.state();
         check(prior.equals("PROPOSED"));
-        if (line.quantity() > 0) check(products.activeForRequest(line.sku()));
+        if (line.quantity() > 0) {
+          check(products.activeForRequest(line.sku()));
+          ensureNewUnit(line);
+        }
         state = "ADJUSTED";
         transition(doc, state, 0);
         delta = new Delta(0, 0, line.quantity(), 0);
