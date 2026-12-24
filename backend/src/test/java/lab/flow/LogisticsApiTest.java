@@ -155,6 +155,7 @@ class LogisticsApiTest {
 
   void cleanup() {
     db.update("DELETE FROM logistics_event WHERE sku=?", id);
+    db.update("DELETE FROM stock_count WHERE sku=?", id);
     db.update("DELETE FROM logistics_doc WHERE sku=?", id);
     db.update("DELETE FROM inventory_balance WHERE sku=?", id);
     db.update("DELETE FROM purchase_event WHERE sku=?", id);
@@ -805,16 +806,17 @@ class LogisticsApiTest {
   void serialScanOncePerRound() throws Exception {
     product(true);
     try {
+      extraShelf();
       supply("A-01", "S-1");
       var start = operation(
-        "SPOT",
+        "CYCLE",
         null,
         "warehouse",
         "E01",
         "sku",
         id,
-        "bin",
-        "A-01",
+        "bins",
+        List.of("A-01", id),
         "serial",
         "S-1"
       );
@@ -822,8 +824,16 @@ class LogisticsApiTest {
       countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-2"), 400);
       countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 200);
       countAction("warehouse", operation("COUNT", no, "quantity", 1, "serial", "S-1"), 409);
+      var other = db.queryForObject(
+        "SELECT number FROM stock_count WHERE batch=? AND number<>?",
+        String.class,
+        no,
+        no
+      );
+      countAction("warehouse", operation("COUNT", other, "quantity", 1, "serial", "S-1"), 409);
+      countAction("warehouse", operation("COUNT", other, "quantity", 0), 200);
     } finally {
-      cleanup();
+      dispose();
     }
   }
 
@@ -880,6 +890,7 @@ class LogisticsApiTest {
       assertThat(status(so)).isEqualTo("HOLD");
       assertThat(total()).isEqualTo(2);
       countAction("sales", retry, 200);
+      countAction("sales", retry, 200);
       ship(so);
       assertThat(status(no)).isEqualTo("FROZEN");
       recount(no, 0);
@@ -888,6 +899,19 @@ class LogisticsApiTest {
       countAction("warehouse", cause(no, "LOSS"), 200);
       var approval = operation("APPROVE", no);
       countAction("warehouse", approval, 403);
+      // Simulate an applicant subsequently granted the admin role.
+      String admin = json
+        .readTree(call("admin", "logistics", null, 200))
+        .get("login")
+        .asString();
+      String proposer = db.queryForObject(
+        "SELECT proposal_by FROM stock_count WHERE number=?",
+        String.class,
+        no
+      );
+      db.update("UPDATE stock_count SET proposal_by=? WHERE number=?", admin, no);
+      countAction("admin", approval, 403);
+      db.update("UPDATE stock_count SET proposal_by=? WHERE number=?", proposer, no);
       failHistory("APPROVE", "admin", approval);
       assertThat(status(no)).isEqualTo("REVIEW");
       assertThat(total()).isOne();
@@ -986,6 +1010,58 @@ class LogisticsApiTest {
       assertThat(total()).isEqualTo(2);
     } finally {
       dispose();
+    }
+  }
+
+  @Test
+  void damageAndMissingPosting() throws Exception {
+    product(false);
+    try {
+      supply("A-01", "");
+      var no = spot("A-01");
+      measure(no, "COUNT", 1);
+      var damage = cause(no, "DAMAGE");
+      damage.put("quantity", 2);
+      countAction("warehouse", damage, 409);
+      damage.put("quantity", 1);
+      countAction("warehouse", damage, 200);
+      balance(0, 0, 1, 0);
+      countAction("admin", operation("APPROVE", no), 200);
+      balance(0, 1, 0, 0);
+      var original = post(
+        "warehouse",
+        operation(
+          "ADJUST",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "reason",
+          "入庫記録漏れ"
+        ),
+        200
+      );
+      no = spot("A-01");
+      recount(no, 2);
+      var missing = cause(no, "OMISSION");
+      missing.put("original", no);
+      countAction("warehouse", missing, 409);
+      missing.put("original", original);
+      countAction("warehouse", missing, 200);
+      post("admin", operation("AUTHORIZE", original), 409);
+      var approve = operation("APPROVE", no);
+      countAction("admin", approve, 200);
+      countAction("admin", approve, 200);
+      post("admin", operation("AUTHORIZE", original), 409);
+      balance(0, 1, 1, 0);
+      assertThat(status(original)).isEqualTo("ADJUSTED");
+    } finally {
+      cleanup();
     }
   }
 }

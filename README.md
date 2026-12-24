@@ -4,7 +4,7 @@
 
 WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。
 
-**Phase 2 商品管理・発注申請・入出庫**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
+**Phase 2.5 商品管理・発注申請・入出庫・棚卸**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
 
 ## 起動
 
@@ -43,7 +43,7 @@ node scripts/smoke.mjs
 
 [入出庫の操作手順](docs/development/logistics.md) → [Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md) → [Phase 2の移行レビュー](docs/requirements/phase-2-review.md)。[Goal設定用テキスト](docs/requirements/phase-2-goal.md#codexのgoal設定用)も参照できる。
 
-次の実習は[Phase 2.5 在庫差異・棚卸・物流例外処理](docs/requirements/phase-2-5-goal.md)。[Goal設定用テキスト](docs/requirements/phase-2-5-goal.md#codexのgoal設定用)から開始できる。
+[欠品報告から再引当・差異承認までの操作手順](docs/development/stock-counts.md)と[Phase 2.5 在庫差異・棚卸・物流例外処理](docs/requirements/phase-2-5-goal.md)。[Goal設定用テキスト](docs/requirements/phase-2-5-goal.md#codexのgoal設定用)から開始できる。
 
 ## リポジトリ
 

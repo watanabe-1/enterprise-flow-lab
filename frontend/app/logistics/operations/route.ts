@@ -19,7 +19,14 @@ export async function POST(request: NextRequest) {
     });
     if (!current.ok) return new Response(null, { status: current.status });
     if ((await current.json()).login !== data.login) return new Response(null, { status: 403 });
-    const response = await fetch(base + data.path, {
+    const path =
+      data.path === "logistics" &&
+      ["SHORTAGE", "REASSIGN", "SPOT", "CYCLE", "COUNT", "RECOUNT", "RESOLVE", "APPROVE"].includes(
+        data.input.action,
+      )
+        ? "logistics/counts"
+        : data.path;
+    const response = await fetch(base + path, {
       method: "POST",
       headers,
       redirect: "error",

@@ -35,9 +35,17 @@ class StockCounts {
   private final JdbcTemplate db;
   private final StockGate gate;
   private final ProductAvailability products;
+  private final LogisticsService logistics;
   private final JsonMapper json;
 
-  StockCounts(JdbcTemplate db, StockGate gate, ProductAvailability products, JsonMapper json) {
+  StockCounts(
+    JdbcTemplate db,
+    StockGate gate,
+    ProductAvailability products,
+    JsonMapper json,
+    LogisticsService logistics
+  ) {
+    this.logistics = logistics;
     this.db = db;
     this.gate = gate;
     this.products = products;
@@ -74,7 +82,6 @@ class StockCounts {
       case "COUNT", "RECOUNT" -> record(ticket);
       case "RESOLVE" -> resolve(ticket);
       case "APPROVE" -> approve(ticket);
-      // ROUTES
       default -> throw new IllegalArgumentException();
     };
   }
@@ -290,7 +297,9 @@ class StockCounts {
     Long recounted,
     String proposer,
     String cause,
-    String paired
+    String paired,
+    String original,
+    long damaged
   ) {}
 
   private Count ticket(String number) {
@@ -317,7 +326,9 @@ class StockCounts {
           r.getObject("recounted", Long.class),
           r.getString("proposal_by"),
           r.getString("cause"),
-          r.getString("paired")
+          r.getString("paired"),
+          r.getString("original"),
+          r.getLong("damaged")
         ),
       number
     );
@@ -338,7 +349,25 @@ class StockCounts {
     valid(c.quantity() != null && c.quantity() >= 0 && c.quantity() <= Integer.MAX_VALUE);
     if (!line.serial().isEmpty()) {
       valid(c.quantity() <= 1);
-      if (c.quantity() == 1) valid(line.serial().equals(c.serial()));
+      if (c.quantity() == 1) {
+        valid(line.serial().equals(c.serial()));
+        db.queryForObject(
+          "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
+          Object.class,
+          "scan/" + line.sku() + "/" + line.serial()
+        );
+        check(
+          !db.queryForObject(
+            """
+            SELECT EXISTS(SELECT 1 FROM stock_count WHERE batch=(SELECT batch FROM stock_count WHERE number=?)
+            AND number<>? AND coalesce(recounted,counted)=1)
+            """,
+            Boolean.class,
+            count.no(),
+            count.no()
+          )
+        );
+      }
     }
     check(gate.lock(line) == count.baseline());
     long measured = c.quantity();
@@ -373,7 +402,8 @@ class StockCounts {
     Command c = t.c();
     valid(has(c.evidence()) && has(c.cause()) && has(c.ref()));
     boolean transfer = c.cause().equals("MISPLACED");
-    valid(transfer == has(c.paired()));
+    valid(transfer ? has(c.paired()) : c.paired() == null);
+    valid(c.cause().equals("OMISSION") ? has(c.original()) : c.original() == null);
     // Lock both investigations in number order; stock rows are taken in bin order.
     if (transfer && c.paired().compareTo(c.ref()) < 0) ticket(c.paired());
     Count current = ticket(c.ref());
@@ -415,6 +445,48 @@ class StockCounts {
       );
       propose(other, t, current.no());
       log(t, "PAIR", other.no(), b, other.state(), "REVIEW", 0, 0, 0);
+    } else if (c.cause().equals("DAMAGE") || c.cause().equals("OMISSION")) {
+      Line l = current.line();
+      long delta = gap;
+      if (c.cause().equals("DAMAGE")) {
+        valid(c.quantity() != null && c.quantity() > 0);
+        check(gap == 0 && c.quantity() <= current.baseline());
+        delta = -c.quantity();
+      } else {
+        check(
+          gap != 0 &&
+            db.queryForObject(
+              """
+              SELECT EXISTS(SELECT 1 FROM logistics_doc WHERE number=? AND kind='ADJUSTMENT' AND state='PROPOSED'
+              AND warehouse=? AND bin=? AND sku=? AND serial=? AND quantity=?)
+              """,
+              Boolean.class,
+              c.original(),
+              l.warehouse(),
+              l.bin(),
+              l.sku(),
+              l.serial(),
+              gap
+            )
+        );
+      }
+      check(
+        db.queryForObject(
+          "SELECT available+?>=0 FROM inventory_balance WHERE warehouse=? AND bin=? AND sku=? AND serial=?",
+          Boolean.class,
+          delta,
+          l.warehouse(),
+          l.bin(),
+          l.sku(),
+          l.serial()
+        )
+      );
+      db.update(
+        "UPDATE stock_count SET original=?,damaged=? WHERE number=?",
+        c.original(),
+        c.original() == null ? c.quantity() : null,
+        current.no()
+      );
     } else {
       check(c.cause().equals("LOSS") && gap < 0);
     }
@@ -461,6 +533,21 @@ class StockCounts {
       close(row, t, "APPROVE");
       close(target, t, "TRANSFER_IN");
     } else {
+      if (row.original() != null) {
+        var actors = db.queryForList(
+          "SELECT actor FROM logistics_doc WHERE number=? AND state='PROPOSED' FOR UPDATE",
+          String.class,
+          row.original()
+        );
+        check(actors.size() == 1);
+        permitted(!actors.getFirst().equals(t.login()));
+        if (difference(row) > 0) {
+          check(products.activeForRequest(row.line().sku()));
+          logistics.ensureNewUnit(row.line());
+        }
+        db.update("UPDATE logistics_doc SET state='ADJUSTED' WHERE number=?", row.original());
+        log(t, "POST_ORIGINAL", row.original(), row.line(), "PROPOSED", "ADJUSTED", 0, 0, 0);
+      }
       check(gate.lock(row.line()) == row.baseline());
       close(row, t, "APPROVE");
     }
@@ -468,8 +555,8 @@ class StockCounts {
   }
 
   private void close(Count entry, Ticket t, String action) {
-    long change = difference(entry);
-    long isolated = 0;
+    long isolated = entry.damaged();
+    long change = difference(entry) - isolated;
     gate.apply(entry.line(), change, 0, isolated);
     db.update(
       "UPDATE stock_count SET approved_by=?,closed_at=? WHERE number=?",

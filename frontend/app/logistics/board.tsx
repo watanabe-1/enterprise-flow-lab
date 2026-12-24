@@ -11,7 +11,7 @@ type Partner = {
   stopped: boolean;
 };
 type Shelf = { warehouse: string; bin: string };
-type Payload = Record<string, string | number | boolean>;
+import { Shortage, Reassign, Counts, countNames, type Payload, type Count } from "./counts";
 type Send = (input: Payload, path?: "partners" | "shelves" | "logistics") => Promise<void>;
 
 function Masters({
@@ -175,6 +175,8 @@ type Stock = Shelf & {
   isolated: number;
   reserved: number;
   physical: number;
+  frozen: boolean;
+  sellable: number;
 };
 type DocumentRow = Shelf & {
   sku: string;
@@ -190,6 +192,7 @@ type DocumentRow = Shelf & {
   actor: string;
 };
 type Info = {
+  counts: Count[];
   purchasing: boolean;
   warehouse: boolean;
   admin: boolean;
@@ -204,9 +207,11 @@ type Info = {
   stock: Stock[];
   documents: DocumentRow[];
   events: (Stock & {
+    source: string | null;
     id: number;
     actor: string;
     action: string;
+    measurement: number | null;
     occurred_at: string;
     business_date: string;
     number: string;
@@ -214,6 +219,7 @@ type Info = {
   })[];
 };
 const names: Record<string, string> = {
+  ...countNames,
   ORDER: "発注確定",
   RECEIVE: "入荷",
   ACCEPT: "検収合格",
@@ -277,6 +283,7 @@ export default function Board(p: Info) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const sendCount = (input: Payload) => send(input);
   const [pending, setPending] = useState<Payload | null>(null);
   const [ready, setReady] = useState(false);
   const storage = "flow-logistics-" + p.login;
@@ -318,7 +325,7 @@ export default function Board(p: Info) {
             : response.status === 403
               ? "担当者と操作権限を確認してください。"
               : response.status === 409
-                ? "処理できません。重複、伝票状態、商品・取引先の有効性と残数を確認してください。"
+                ? "処理できません。凍結、重複、伝票状態、商品・取引先の有効性と残数を確認してください。"
                 : "入力した数量、個体番号、期間や伝票番号を確認してください。",
         );
       } else {
@@ -480,7 +487,7 @@ export default function Board(p: Info) {
                 <tr>
                   <th>倉庫 / 棚</th>
                   <th>SKU / 個体</th>
-                  <th>実在庫</th>
+                  <th>帳簿数量</th>
                   <th>未格納</th>
                   <th>隔離</th>
                   <th>引当済</th>
@@ -501,7 +508,8 @@ export default function Board(p: Info) {
                     <td>{s.isolated}</td>
                     <td>{s.reserved}</td>
                     <td>
-                      <b>{s.available}</b>
+                      <b>{s.sellable}</b>
+                      {s.frozen && "（凍結 " + s.available + "）"}
                     </td>
                   </tr>
                 ))}
@@ -509,37 +517,49 @@ export default function Board(p: Info) {
             </table>
           </section>
         )}
+        {(p.warehouse || p.admin) && <Counts {...p} send={sendCount} />}
         <section>
           <h2>伝票一覧</h2>
           {!p.documents.length && <p>伝票はありません。</p>}
-          {p.documents.map((d) => (
-            <article key={d.number} aria-label={d.number}>
-              <div className="intro">
-                <b>
-                  <code>{d.number}</code>　{d.sku} {d.serial} × {d.quantity}
-                </b>
-                <span>{names[d.state]}</span>
-              </div>
-              <p>
-                {d.source && "元伝票 " + d.source + "　"}
-                {d.partner_id}　{d.warehouse}/{d.bin}　{d.actor}　{d.reason}
-                {d.kind === "ORDER" && "未入荷 " + (d.quantity - d.processed)}
-              </p>
-              {choices(d, p).map((a) => (
-                <form key={a} onSubmit={(e) => submit(e, a, d)}>
-                  {(a === "RECEIVE" || a === "RETURN") && quantity(d.quantity - d.processed)}
-                  {a === "RECEIVE" && serial}
-                  <button
-                    className={
-                      a === "CANCEL" || a === "REJECT" || a === "DEFECT" ? "danger" : "primary"
-                    }
-                  >
-                    {names[a]}
-                  </button>
-                </form>
-              ))}
-            </article>
-          ))}
+          {p.documents
+            .filter((d) => d.kind !== "COUNT")
+            .map((d) => (
+              <article key={d.number} aria-label={d.number}>
+                <div className="intro">
+                  <b>
+                    <code>{d.number}</code>　{d.sku} {d.serial} × {d.quantity}
+                  </b>
+                  <span>{names[d.state]}</span>
+                </div>
+                <p>
+                  {d.source && "元伝票 " + d.source + "　"}
+                  {d.partner_id}　{d.warehouse}/{d.bin}　{d.actor}　{d.reason}
+                  {d.kind === "ORDER" && "未入荷 " + (d.quantity - d.processed)}
+                </p>
+                {p.warehouse && d.kind === "SALE" && d.state === "RESERVED" && (
+                  <Shortage number={d.number} quantity={d.quantity} send={sendCount} />
+                )}
+                {p.sales &&
+                  d.kind === "SALE" &&
+                  d.state === "HOLD" &&
+                  p.events.some((e) => e.action === "SHORTAGE" && e.source === d.number) && (
+                    <Reassign doc={d} stock={p.stock} send={sendCount} />
+                  )}
+                {choices(d, p).map((a) => (
+                  <form key={a} onSubmit={(e) => submit(e, a, d)}>
+                    {(a === "RECEIVE" || a === "RETURN") && quantity(d.quantity - d.processed)}
+                    {a === "RECEIVE" && serial}
+                    <button
+                      className={
+                        a === "CANCEL" || a === "REJECT" || a === "DEFECT" ? "danger" : "primary"
+                      }
+                    >
+                      {names[a]}
+                    </button>
+                  </form>
+                ))}
+              </article>
+            ))}
         </section>
         {p.warehouse && (
           <details>
@@ -566,7 +586,7 @@ export default function Board(p: Info) {
       </fieldset>
       <section>
         <h2>操作履歴</h2>
-        <p>増減数は未格納・隔離・販売可能・引当済の順です。</p>
+        <p>増減数は未格納・隔離・未引当（凍結分を含む）・引当済の順です。</p>
         <table aria-label="操作履歴">
           <thead>
             <tr>
@@ -585,9 +605,15 @@ export default function Board(p: Info) {
                   {e.business_date}{" "}
                   {new Date(e.occurred_at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo" })}
                 </td>
-                <td>{e.number}</td>
+                <td>
+                  {e.number} {e.bin}
+                  {e.source && e.source !== e.number && "　元伝票 " + e.source}
+                </td>
                 <td>{e.actor}</td>
-                <td>{names[e.action]}</td>
+                <td>
+                  {names[e.action] ?? (e.action.startsWith("CYCLE_") ? "循環棚卸" : e.action)}
+                  {e.measurement !== null && " 実測 " + e.measurement}
+                </td>
                 <td>
                   {e.sku} {e.serial}
                 </td>

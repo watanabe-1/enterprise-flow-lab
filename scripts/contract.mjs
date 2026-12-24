@@ -68,3 +68,8 @@ for (const name of [
   assert.ok(actions.includes(name));
 assert.ok(!Object.hasOwn(logistics.components.schemas.Event.properties, "request_key"));
 console.log("Verified logistics references, operations and private fields");
+const counts = logistics.paths["/api/logistics/counts"].post;
+assert.equal(json(counts.requestBody).schema.$ref, "#/components/schemas/CountCommand");
+assert.equal(logistics.components.schemas.CountCommand.properties.bins.minItems, 2);
+assert.ok(logistics.components.schemas.Board.required.includes("counts"));
+assert.ok(logistics.components.schemas.Stock.required.includes("sellable"));

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
 
 test("商品マスタの追跡区分を確認して再読み込みする", async ({ page, request }) => {
@@ -49,7 +50,7 @@ async function exercisePurchase(browser: Browser, sku: string) {
     await page.locator("#kc-login").click();
     await page
       .getByRole("link", {
-        name: ["warehouse", "sales"].includes(login) ? "入出庫と在庫" : "発注申請",
+        name: ["warehouse", "sales", "admin"].includes(login) ? "入出庫と在庫" : "発注申請",
       })
       .click();
     return page;
@@ -204,6 +205,138 @@ async function exercisePurchase(browser: Browser, sku: string) {
   await ship(won ? a : b);
   await check(0, 0, 0);
   await expect(warehouse.getByRole("table", { name: "操作履歴" })).toContainText("出荷確定");
+  const admin = await open("admin", process.env.LOGIN_ADMIN!);
+  const spare = "BIN-" + sku.slice(4);
+  const change = async (
+    page: typeof warehouse,
+    login: string,
+    input: Record<string, string | number>,
+  ) => {
+    const result = await page.evaluate(
+      async (body) => {
+        const response = await fetch("/logistics/operations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return response.ok ? await response.json() : null;
+      },
+      { login, path: "logistics", input: { ...input, key: randomUUID() } },
+    );
+    expect(result).toBeTruthy();
+    return result.number;
+  };
+  for (const cause of ["LOSS", "MISPLACED"]) {
+    for (const bin of ["A-01", spare]) {
+      const ref = await change(warehouse, "warehouse", {
+        action: "ADJUST",
+        sku,
+        warehouse: "E01",
+        bin,
+        quantity: 1,
+        reason: "棚卸実習",
+      });
+      await change(admin, "admin", { action: "AUTHORIZE", ref });
+    }
+    await sales.reload();
+    const so = await sell(1);
+    const sale = doc(sales, so);
+    await sale.getByRole("button", { name: "引当", exact: true }).click();
+    await expect(sale).toContainText("引当済み");
+    await warehouse.reload();
+    const source = stock.filter({ hasText: "A-01" });
+    const dest = stock.filter({ hasText: spare });
+    const balances = async (a: string[], b: string[]) => {
+      await expect(source.getByRole("cell")).toHaveText([
+        "E01 / A-01",
+        sku,
+        a[0],
+        "0",
+        "0",
+        a[1],
+        a[2],
+      ]);
+      await expect(dest.getByRole("cell")).toHaveText([
+        "E01 / " + spare,
+        sku,
+        b[0],
+        "0",
+        "0",
+        b[1],
+        b[2],
+      ]);
+    };
+    await balances(["1", "1", "0"], ["1", "0", "1"]);
+    const order = doc(warehouse, so);
+    await order.getByLabel("発見数").fill("0");
+    warehouse.once("dialog", (d) => d.accept());
+    if (cause === "LOSS")
+      await warehouse.route(
+        "**/logistics/operations",
+        async (route) => {
+          expect((await route.fetch()).status()).toBe(200);
+          await route.abort();
+        },
+        { times: 1 },
+      );
+    await order.getByRole("button", { name: "欠品報告" }).click();
+    if (cause === "LOSS") {
+      await expect(warehouse.getByRole("main").getByRole("alert")).toContainText("通信結果");
+      await warehouse.reload();
+      await warehouse.getByRole("button", { name: "同じ依頼を再送" }).click();
+    }
+    await expect(warehouse.getByRole("status")).toContainText("凍結中");
+    const sc = (await warehouse.getByRole("status").innerText()).split("　")[0];
+    const investigation = doc(warehouse, sc);
+    const frozen = ["1", "0", "0（凍結 1）"];
+    await balances(frozen, ["1", "0", "1"]);
+    await sales.reload();
+    await expect(sales.getByRole("heading", { name: "棚卸と欠品調査" })).toHaveCount(0);
+    await expect(order.getByRole("button", { name: "ピッキング" })).toHaveCount(0);
+    await sale.getByLabel("代替棚と個体").selectOption({ index: 0 });
+    sales.once("dialog", (d) => d.accept());
+    await sale.getByRole("button", { name: "再引当", exact: true }).click();
+    await expect(sale).toContainText("引当済み");
+    await warehouse.reload();
+    await balances(frozen, ["1", "1", "0"]);
+    const measure = async (no: string, qty: string) => {
+      const target = doc(warehouse, no);
+      for (const name of ["初回計数", "再計数"]) {
+        await expect(target.getByRole("button", { name })).toBeVisible();
+        await target.getByLabel("実測数").fill(qty);
+        await target.getByRole("button", { name }).click();
+      }
+      await expect(target).toContainText("差異あり");
+    };
+    await measure(sc, "0");
+    if (cause === "MISPLACED") {
+      const section = warehouse.locator("details").filter({ hasText: "棚卸を開始" });
+      await section.locator("summary").click();
+      await section.getByLabel("対象SKU").fill(sku);
+      await section.getByLabel("対象棚").selectOption(spare);
+      warehouse.once("dialog", (d) => d.accept());
+      await section.getByRole("button", { name: "計数開始" }).click();
+      await expect(warehouse.getByRole("status")).toContainText("凍結中");
+      const paired = (await warehouse.getByRole("status").innerText()).split("　")[0];
+      await measure(paired, "2");
+      await investigation.getByLabel("原因").selectOption(cause);
+      await investigation.getByLabel("移動先の調査番号").selectOption(paired);
+    } else await investigation.getByLabel("原因").selectOption(cause);
+    await investigation.getByLabel("確認根拠").fill("実習の再計数記録");
+    await investigation.getByRole("button", { name: "承認を申請" }).click();
+    await expect(investigation).toContainText("承認待ち");
+    const moved = cause === "MISPLACED";
+    await balances(frozen, ["1", "1", moved ? "0（凍結 0）" : "0"]);
+    await admin.reload();
+    admin.once("dialog", (d) => d.accept());
+    await doc(admin, sc).getByRole("button", { name: "差異承認" }).click();
+    await expect(doc(admin, sc)).toContainText("調査完了");
+    await warehouse.reload();
+    await balances(["0", "0", "0"], [moved ? "2" : "1", "1", moved ? "1" : "0"]);
+    await ship(so);
+    await balances(["0", "0", "0"], [moved ? "1" : "0", "0", moved ? "1" : "0"]);
+  }
+  await admin.close();
   await Promise.all([warehouse.close(), sales.close(), other.close()]);
 }
 

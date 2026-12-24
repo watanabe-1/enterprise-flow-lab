@@ -26,8 +26,8 @@ class LogisticsQuery {
       admin = roles.contains("ROLE_admin");
     boolean purchasing = roles.contains("ROLE_purchasing");
     String scope = """
-    WHERE (? OR (? AND d.kind IN ('SALE','SHIPMENT','RETURN'))
-    OR (? AND d.kind='ADJUSTMENT') OR (? AND d.kind='ORDER' AND d.actor=?))
+    WHERE (? OR (? AND (d.kind IN ('SALE','SHIPMENT','RETURN') OR (d.kind='COUNT' AND d.source IS NOT NULL)))
+    OR (? AND d.kind IN ('ADJUSTMENT','COUNT')) OR (? AND d.kind='ORDER' AND d.actor=?))
     """;
     Object[] args = { warehouse, sales, admin, purchasing, login };
     var docs = db.queryForList(
@@ -37,7 +37,8 @@ class LogisticsQuery {
     var events = db.queryForList(
       """
       SELECT e.id,e.actor,e.action,e.number,e.source,e.previous_state,e.current_state,e.business_date,e.occurred_at,
-      e.warehouse,e.bin,e.sku,e.serial,e.waiting,e.isolated,e.available,e.reserved
+      e.warehouse,e.bin,e.sku,e.serial,e.waiting,e.isolated,e.available,e.reserved,
+      CASE WHEN e.action IN ('COUNT','RECOUNT') THEN (e.payload->>'quantity')::bigint END AS measurement
       FROM logistics_event e JOIN logistics_doc d ON d.number=e.number
       """ +
         scope +

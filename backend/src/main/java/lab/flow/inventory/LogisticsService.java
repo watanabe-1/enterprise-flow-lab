@@ -237,7 +237,7 @@ class LogisticsService {
     );
   }
 
-  private void ensureNewUnit(Line line) {
+  void ensureNewUnit(Line line) {
     if (line.serial().isEmpty()) return;
     db.queryForObject(
       "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
