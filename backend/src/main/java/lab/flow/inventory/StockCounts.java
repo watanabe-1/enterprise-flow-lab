@@ -72,6 +72,8 @@ class StockCounts {
       case "REASSIGN" -> reassign(ticket);
       case "CYCLE", "SPOT" -> start(ticket);
       case "COUNT", "RECOUNT" -> record(ticket);
+      case "RESOLVE" -> resolve(ticket);
+      case "APPROVE" -> approve(ticket);
       // ROUTES
       default -> throw new IllegalArgumentException();
     };
@@ -350,5 +352,132 @@ class StockCounts {
     else db.update("UPDATE stock_count SET recounted=? WHERE number=?", measured, count.no());
     db.update("UPDATE logistics_doc SET state=? WHERE number=?", next, count.no());
     return log(t, c.action(), count.no(), line, count.state(), next, 0, 0, 0);
+  }
+
+  private long difference(Count entry) {
+    return (entry.recounted() == null ? entry.counted() : entry.recounted()) - entry.baseline();
+  }
+
+  private void updateState(Count current, String next) {
+    check(
+      db.update(
+        "UPDATE logistics_doc SET state=? WHERE number=? AND state=?",
+        next,
+        current.no(),
+        current.state()
+      ) == 1
+    );
+  }
+
+  private Result resolve(Ticket t) {
+    Command c = t.c();
+    valid(has(c.evidence()) && has(c.cause()) && has(c.ref()));
+    boolean transfer = c.cause().equals("MISPLACED");
+    valid(transfer == has(c.paired()));
+    // Lock both investigations in number order; stock rows are taken in bin order.
+    if (transfer && c.paired().compareTo(c.ref()) < 0) ticket(c.paired());
+    Count current = ticket(c.ref());
+    String state = current.state();
+    check(Set.of("MATCHED", "DIFFERENCE").contains(state));
+    long gap = difference(current);
+    if (c.cause().equals("UNKNOWN")) {
+      db.update(
+        "UPDATE stock_count SET cause=?,evidence=? WHERE number=?",
+        c.cause(),
+        c.evidence(),
+        current.no()
+      );
+      return log(t, c.action(), current.no(), current.line(), state, state, 0, 0, 0);
+    }
+    if (gap == 0 && Set.of("FALSE_ALARM", "MATCH").contains(c.cause())) {
+      check(gate.lock(current.line()) == current.baseline());
+      db.update(
+        "UPDATE stock_count SET closed_at=?,cause=?,evidence=?,proposal_by=? WHERE number=?",
+        t.time(),
+        c.cause(),
+        c.evidence(),
+        t.login(),
+        current.no()
+      );
+      updateState(current, "CLOSED");
+      return log(t, c.action(), current.no(), current.line(), state, "CLOSED", 0, 0, 0);
+    }
+    if (transfer) {
+      Count other = ticket(c.paired());
+      Line a = current.line(),
+        b = other.line();
+      check(gap < 0 && other.state().equals("DIFFERENCE") && difference(other) == -gap);
+      check(
+        a.sku().equals(b.sku()) &&
+          a.warehouse().equals(b.warehouse()) &&
+          a.serial().equals(b.serial()) &&
+          !a.bin().equals(b.bin())
+      );
+      propose(other, t, current.no());
+      log(t, "PAIR", other.no(), b, other.state(), "REVIEW", 0, 0, 0);
+    } else {
+      check(c.cause().equals("LOSS") && gap < 0);
+    }
+    propose(current, t, c.paired());
+    return log(t, c.action(), current.no(), current.line(), state, "REVIEW", 0, 0, 0);
+  }
+
+  private void propose(Count entry, Ticket t, String paired) {
+    db.update(
+      "UPDATE stock_count SET cause=?,evidence=?,proposal_by=?,paired=? WHERE number=?",
+      t.c().cause(),
+      t.c().evidence(),
+      t.login(),
+      paired,
+      entry.no()
+    );
+    updateState(entry, "REVIEW");
+  }
+
+  private Result approve(Ticket t) {
+    var c = t.c();
+    valid(has(c.ref()));
+    // Pair references never change once proposed.
+    var links = db.queryForList(
+      "SELECT paired FROM stock_count WHERE number=? AND closed_at IS NULL AND proposal_by IS NOT NULL",
+      String.class,
+      c.ref()
+    );
+    check(!links.isEmpty());
+    String link = links.getFirst();
+    if (link != null && link.compareTo(c.ref()) < 0) ticket(link);
+    Count row = ticket(c.ref());
+    check(row.state().equals("REVIEW") && Objects.equals(link, row.paired()));
+    permitted(!t.login().equals(row.proposer()));
+    if (link != null) {
+      Count target = ticket(link);
+      check(
+        difference(row) < 0 && row.no().equals(target.paired()) && target.state().equals("REVIEW")
+      );
+      permitted(!t.login().equals(target.proposer()));
+      var pair = new ArrayList<>(List.of(row, target));
+      pair.sort(Comparator.comparing(v -> v.line().bin()));
+      for (Count item : pair) check(gate.lock(item.line()) == item.baseline());
+      close(row, t, "APPROVE");
+      close(target, t, "TRANSFER_IN");
+    } else {
+      check(gate.lock(row.line()) == row.baseline());
+      close(row, t, "APPROVE");
+    }
+    return new Result(row.no(), "CLOSED");
+  }
+
+  private void close(Count entry, Ticket t, String action) {
+    long change = difference(entry);
+    long isolated = 0;
+    gate.apply(entry.line(), change, 0, isolated);
+    db.update(
+      "UPDATE stock_count SET approved_by=?,closed_at=? WHERE number=?",
+      t.login(),
+      t.time(),
+      entry.no()
+    );
+    updateState(entry, "CLOSED");
+    log(t, action, entry.no(), entry.line(), entry.state(), "CLOSED", change, 0, isolated);
   }
 }

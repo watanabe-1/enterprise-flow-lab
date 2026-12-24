@@ -23,6 +23,8 @@ class CountController {
     String role = switch (input.action()) {
       case "REASSIGN" -> "sales";
       case "CYCLE", "SPOT", "COUNT", "RECOUNT" -> "warehouse";
+      case "APPROVE" -> "admin";
+      case "RESOLVE" -> "warehouse";
       case "SHORTAGE" -> "warehouse";
       default -> throw new org.springframework.web.server.ResponseStatusException(
         HttpStatus.BAD_REQUEST
