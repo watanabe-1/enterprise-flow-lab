@@ -348,6 +348,69 @@ class LogisticsService {
         }
         transition(sale, state, 0);
       }
+      case "PICK", "PACK", "SHIP" -> {
+        var sale = lock(c, "SALE");
+        prior = sale.state();
+        line = sale.line();
+        String required = switch (c.action()) {
+          case "PICK" -> "RESERVED";
+          case "PACK" -> "PICKED";
+          default -> "PACKED";
+        };
+        check(prior.equals(required));
+        state = switch (c.action()) {
+          case "PICK" -> "PICKED";
+          case "PACK" -> "PACKED";
+          default -> "SHIPPED";
+        };
+        transition(sale, state, 0);
+        number = sale.number();
+        if (state.equals("SHIPPED")) {
+          number = create("SHIPMENT", "GI-", sale.number(), login, line, state, null);
+          delta = new Delta(0, 0, 0, -line.quantity());
+        }
+      }
+      case "RETURN" -> {
+        var shipment = lock(c, "SHIPMENT");
+        int qty = count(c);
+        var item = shipment.line();
+        check(
+          c.sku() != null &&
+            item.sku().equals(c.sku()) &&
+            item.serial().equals(serial(c)) &&
+            item.partner().equals(c.partner())
+        );
+        check(qty <= item.quantity() - shipment.processed());
+        line = new Line(
+          item.sku(),
+          item.warehouse(),
+          item.bin(),
+          item.serial(),
+          qty,
+          item.partner()
+        );
+        transition(
+          shipment,
+          qty == item.quantity() - shipment.processed() ? "RETURNED" : "PART_RETURNED",
+          qty
+        );
+        state = "QUARANTINED";
+        number = create("RETURN", "RT-", shipment.number(), login, line, state, null);
+        delta = new Delta(0, qty, 0, 0);
+      }
+      case "RELEASE", "DEFECT" -> {
+        var returned = lock(c, "RETURN");
+        line = returned.line();
+        number = returned.number();
+        prior = returned.state();
+        check(prior.equals("QUARANTINED"));
+        if (c.action().equals("RELEASE")) {
+          check(products.activeForRequest(line.sku()));
+          delta = new Delta(0, -line.quantity(), line.quantity(), 0);
+          state = "RESTOCKED";
+        } else state = "DEFECTIVE";
+        transition(returned, state, 0);
+      }
       // NEXT
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }

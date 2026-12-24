@@ -305,7 +305,9 @@ class LogisticsApiTest {
       String gr = receive(order(1), 1);
       String a = sale(1),
         b = sale(1);
-      assertThat(reserve(a)).isEqualTo("HOLD");
+      String waiting = sale(1);
+      assertThat(reserve(waiting)).isEqualTo("HOLD");
+      post("sales", operation("RESERVE", waiting), 409);
       store(gr);
       assertThat(reserve(sale(1, "", "W01", "B-01"))).isEqualTo("HOLD");
       post("warehouse", operation("RESERVE", a), 403);
@@ -344,6 +346,74 @@ class LogisticsApiTest {
       post("warehouse", operation("REJECT", bad), 200);
       assertThat(reserve(sale(2))).isEqualTo("HOLD");
       balance(0, 2, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  String ship(String so) throws Exception {
+    post("warehouse", operation("SHIP", so), 409);
+    post("warehouse", operation("PICK", so), 200);
+    post("warehouse", operation("PACK", so), 200);
+    var command = operation("SHIP", so);
+    String gi = post("warehouse", command, 200);
+    assertThat(post("warehouse", command, 200)).isEqualTo(gi);
+    post("warehouse", operation("SHIP", so), 409);
+    post("sales", operation("CANCEL", so), 409);
+    return gi;
+  }
+
+  Map<String, Object> refund(String gi, int qty, String serial) {
+    return operation("RETURN", gi, "sku", id, "partner", "HOKA", "quantity", qty, "serial", serial);
+  }
+
+  @Test
+  void bulkJourney() throws Exception {
+    product(false);
+    try {
+      var po = order(10);
+      store(receive(po, 6));
+      store(receive(po, 4));
+      String so = sale(9);
+      assertThat(reserve(so)).isEqualTo("RESERVED");
+      balance(0, 0, 1, 9);
+      var gi = ship(so);
+      balance(0, 0, 1, 0);
+      String last = sale(1);
+      reserve(last);
+      ship(last);
+      balance(0, 0, 0, 0);
+      post("warehouse", refund(gi, 10, ""), 409);
+      String rt = post("warehouse", refund(gi, 3, ""), 200);
+      balance(0, 3, 0, 0);
+      post("warehouse", operation("RELEASE", rt), 200);
+      post("warehouse", operation("RELEASE", rt), 409);
+      balance(0, 0, 3, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void traceUnitThroughReturn() throws Exception {
+    product(true);
+    try {
+      String po = order(2);
+      String gr = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-1"), 200);
+      var so = sale(1, "S-1", "E01", "A-01");
+      assertThat(reserve(so)).isEqualTo("HOLD");
+      store(gr);
+      String bad = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-2"), 200);
+      post("warehouse", operation("REJECT", bad), 200);
+      assertThat(reserve(sale(1, "S-2", "E01", "A-01"))).isEqualTo("HOLD");
+      reserve(so);
+      String gi = ship(so);
+      post("warehouse", refund(gi, 1, "S-2"), 409);
+      String rt = post("warehouse", refund(gi, 1, "S-1"), 200);
+      post("warehouse", refund(gi, 1, "S-1"), 409);
+      balance(0, 2, 0, 0);
+      post("warehouse", operation("RELEASE", rt), 200);
+      balance(0, 1, 1, 0);
     } finally {
       cleanup();
     }
