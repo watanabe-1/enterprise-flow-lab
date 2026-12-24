@@ -5,9 +5,9 @@ import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
-class TestIdentity {
+public class TestIdentity {
 
-  static String bearer(String role) {
+  public static String bearer(String role) {
     var form = new LinkedMultiValueMap<String, String>();
     form.add("grant_type", "client_credentials");
     form.add("client_id", "verify-" + role);

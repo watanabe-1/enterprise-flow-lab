@@ -1,0 +1,139 @@
+package lab.flow.purchasing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.*;
+import lab.flow.catalog.TestIdentity;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@EnabledIfEnvironmentVariable(named = "CATALOG_WRITE_TESTS", matches = "true")
+class RequestApiTest {
+
+  @LocalServerPort
+  int port;
+
+  @Autowired
+  JdbcTemplate db;
+
+  @Autowired
+  JsonMapper json;
+
+  final String sku =
+    "REQ-" + UUID.randomUUID().toString().substring(0, 15).toUpperCase(Locale.ROOT);
+  final String key = UUID.randomUUID().toString();
+
+  @BeforeEach
+  void fixture() {
+    db.update("INSERT INTO product(sku,name,serialized) VALUES(?,?,false)", sku, "申請検証");
+  }
+
+  @AfterEach
+  void cleanup() {
+    db.update("DELETE FROM purchase_event WHERE sku=?", sku);
+    db.update("DELETE FROM purchase_request WHERE sku=?", sku);
+    db.update("DELETE FROM product WHERE sku=?", sku);
+  }
+
+  String body(String k, int quantity) {
+    return json.writeValueAsString(Map.of("sku", sku, "quantity", quantity, "requestKey", k));
+  }
+
+  HttpResponse<String> send(String login, String path, String body) throws Exception {
+    try (var client = HttpClient.newHttpClient()) {
+      var builder = HttpRequest.newBuilder(
+        URI.create("http://localhost:" + port + "/api/purchase-requests" + path)
+      ).timeout(Duration.ofSeconds(20));
+      if (login != null) builder.header("Authorization", TestIdentity.bearer(login));
+      if (body != null) builder
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(body));
+      return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+  }
+
+  String number(HttpResponse<String> r) {
+    return json.readTree(r.body()).get("number").asString();
+  }
+
+  List<HttpResponse<String>> pair(
+    Callable<HttpResponse<String>> first,
+    Callable<HttpResponse<String>> second
+  ) throws Exception {
+    var start = new CyclicBarrier(2);
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      var a = pool.submit(() -> {
+        start.await(10, TimeUnit.SECONDS);
+        return first.call();
+      });
+      var b = pool.submit(() -> {
+        start.await(10, TimeUnit.SECONDS);
+        return second.call();
+      });
+      return List.of(a.get(40, TimeUnit.SECONDS), b.get(40, TimeUnit.SECONDS));
+    }
+  }
+
+  List<String> events() {
+    return db.queryForList(
+      "SELECT current_state FROM purchase_event WHERE sku=? ORDER BY id",
+      String.class,
+      sku
+    );
+  }
+
+  @Test
+  void concurrentReplayReturnsOriginalNumber() throws Exception {
+    var input = body(key, 2);
+    Callable<HttpResponse<String>> submit = () -> send("purchasing", "", input);
+    var results = pair(submit, submit);
+    assertThat(results).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(200, 201);
+    String original = number(results.getFirst());
+    assertThat(original).matches("PO-[1-9][0-9]*");
+    assertThat(number(results.getLast())).isEqualTo(original);
+    var replay = submit.call();
+    assertThat(replay.statusCode()).isEqualTo(200);
+    assertThat(number(replay)).isEqualTo(original);
+    assertThat(send("purchasing", "", body(key, 3)).statusCode()).isEqualTo(409);
+    assertThat(
+      db.queryForList("SELECT quantity FROM purchase_request WHERE sku=?", Integer.class, sku)
+    ).containsExactly(2);
+    assertThat(events()).containsExactly("PENDING");
+  }
+
+  @Test
+  void identicalGoodsWithDistinctKeysGetDistinctNumbers() throws Exception {
+    var results = pair(
+      () -> send("purchasing", "", body(key, 2)),
+      () -> send("purchasing", "", body(UUID.randomUUID().toString(), 2))
+    );
+    assertThat(results).extracting(HttpResponse::statusCode).containsOnly(201);
+    assertThat(number(results.getFirst())).isNotEqualTo(number(results.getLast()));
+    assertThat(events()).hasSize(2);
+  }
+
+  @Test
+  void invalidOrUnauthorizedInputCannotSubmit() throws Exception {
+    assertThat(send(null, "", body(key, 2)).statusCode()).isEqualTo(401);
+    assertThat(send("admin", "", body(key, 2)).statusCode()).isEqualTo(403);
+    for (String bad : List.of(
+      body(key, 0),
+      body(key, -1),
+      body("bad", 1),
+      body(key, 1).replace("}", ",\"actor\":\"admin\"}")
+    )) {
+      assertThat(send("purchasing", "", bad).statusCode()).isEqualTo(400);
+    }
+    assertThat(events()).isEmpty();
+  }
+}
