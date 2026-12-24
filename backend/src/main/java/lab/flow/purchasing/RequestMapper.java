@@ -5,6 +5,26 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 interface RequestMapper {
+  record Event(
+    String number,
+    String sku,
+    String actor,
+    String organization,
+    OffsetDateTime occurredAt,
+    String previousState,
+    String currentState
+  ) {}
+
+  @Select(
+    """
+    SELECT e.number,e.sku,e.actor,e.organization,e.occurred_at,e.previous_state,e.current_state
+    FROM purchase_event e JOIN purchase_request r ON e.number=r.number
+    WHERE e.number=#{number} AND (r.applicant=#{member.login} OR (#{member.approver} AND r.organization=#{member.organization}))
+    ORDER BY e.id
+    """
+  )
+  java.util.List<Event> history(@Param("number") String number, @Param("member") Member actor);
+
   record Member(String login, String organization, boolean approver) {}
 
   record Document(

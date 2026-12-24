@@ -28,6 +28,13 @@ class RequestService {
   record Inbox(Member member, java.util.List<Document> requests) {}
 
   @Transactional
+  public java.util.List<Event> history(String login, String number) {
+    var items = requests.history(number, member(login));
+    if (items.isEmpty()) throw new Problem(HttpStatus.NOT_FOUND, "number", "not_found");
+    return items;
+  }
+
+  @Transactional
   public Inbox list(String login) {
     var actor = member(login);
     return new Inbox(actor, requests.visible(actor));

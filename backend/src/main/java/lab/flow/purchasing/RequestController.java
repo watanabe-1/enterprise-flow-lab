@@ -27,6 +27,14 @@ class RequestController {
     return service.list(login(user));
   }
 
+  @GetMapping("/{number}/history")
+  java.util.List<RequestMapper.Event> history(
+    JwtAuthenticationToken user,
+    @PathVariable String number
+  ) {
+    return service.history(login(user), number);
+  }
+
   @PostMapping("/{number}/approve")
   RequestMapper.Document approve(JwtAuthenticationToken user, @PathVariable String number) {
     return service.approve(login(user), number);
@@ -45,6 +53,17 @@ class RequestController {
   ResponseEntity<?> problem(Problem problem) {
     return ResponseEntity.status(problem.status).body(
       Map.of("field", problem.field, "code", problem.code)
+    );
+  }
+
+  @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+  ResponseEntity<?> storageFailure(org.springframework.dao.DataAccessException error) {
+    org.slf4j.LoggerFactory.getLogger(RequestController.class).error(
+      "Purchase request persistence failed ({})",
+      error.getClass().getSimpleName()
+    );
+    return ResponseEntity.internalServerError().body(
+      Map.of("field", "request", "code", "storage_failure")
     );
   }
 

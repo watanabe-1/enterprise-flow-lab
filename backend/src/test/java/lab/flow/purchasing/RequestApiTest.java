@@ -21,6 +21,81 @@ import tools.jackson.databind.json.JsonMapper;
 class RequestApiTest {
 
   @Test
+  void retiredGoodsBlockNewOperationsButKeepOriginalRecords() throws Exception {
+    var input = body(key, 2);
+    String no = number(send("purchasing", "", input));
+    db.update("UPDATE product SET retired=true,version=version+1 WHERE sku=?", sku);
+    assertThat(
+      send("purchasing", "", body(UUID.randomUUID().toString(), 2)).statusCode()
+    ).isEqualTo(409);
+    assertThat(send("approver", "/" + no + "/approve", "").statusCode()).isEqualTo(409);
+    assertThat(number(send("purchasing", "", input))).isEqualTo(no);
+    assertThat(send("purchasing", "", null).body()).contains(sku, "PENDING");
+    assertThat(send("purchasing", "/" + no + "/history", null).body()).contains(sku, "PENDING");
+    assertThat(send("west", "/" + no + "/history", null).statusCode()).isEqualTo(404);
+    assertThat(events()).containsExactly("PENDING");
+  }
+
+  @Test
+  void formerApproverRemainsInHistoryAfterTransfer() throws Exception {
+    String no = number(send("purchasing", "", body(key, 2)));
+    String path = "/" + no + "/history";
+    assertThat(send("approver", "/" + no + "/approve", "").statusCode()).isEqualTo(200);
+    db.update("UPDATE product SET retired=true WHERE sku=?", sku);
+    String actor = "service-account-verify-approver";
+    try {
+      db.update("UPDATE purchasing_member SET organization='WEST' WHERE login=?", actor);
+      assertThat(send("approver", path, null).statusCode()).isEqualTo(404);
+      var history = json.readTree(send("purchasing", path, null).body());
+      assertThat(history.size()).isEqualTo(2);
+      var event = history.get(1);
+      assertThat(event.get("organization").asString()).isEqualTo("EAST");
+      assertThat(event.get("actor").asString()).isEqualTo(actor);
+      assertThat(event.get("previousState").asString()).isEqualTo("PENDING");
+      assertThat(event.get("currentState").asString()).isEqualTo("APPROVED");
+      assertThat(event.get("occurredAt").asString()).isNotBlank();
+    } finally {
+      db.update("UPDATE purchasing_member SET organization='EAST' WHERE login=?", actor);
+    }
+  }
+
+  @Test
+  void databaseFailureRollsBackBothTransitions() throws Exception {
+    // Only the generated fixture can violate this temporary database constraint.
+    var rule = "reject_" + key.replace("-", "");
+    String add =
+      "ALTER TABLE purchase_event ADD CONSTRAINT " +
+      rule +
+      " CHECK (sku <> '" +
+      sku +
+      "') NOT VALID";
+    String drop = "ALTER TABLE purchase_event DROP CONSTRAINT " + rule;
+    db.execute(add);
+    try {
+      var failed = send("purchasing", "", body(key, 2));
+      assertThat(failed.statusCode()).isEqualTo(500);
+      assertThat(failed.body()).contains("storage_failure").doesNotContain(key, sku, rule, "SQL");
+      assertThat(events()).isEmpty();
+      assertThat(
+        db.queryForObject("SELECT count(*) FROM purchase_request WHERE sku=?", Integer.class, sku)
+      ).isZero();
+    } finally {
+      db.execute(drop);
+    }
+    String no = number(send("purchasing", "", body(key, 2)));
+    db.execute(add);
+    try {
+      assertThat(send("approver", "/" + no + "/approve", "").statusCode()).isEqualTo(500);
+      assertThat(events()).containsExactly("PENDING");
+      assertThat(
+        db.queryForObject("SELECT state FROM purchase_request WHERE number=?", String.class, no)
+      ).isEqualTo("PENDING");
+    } finally {
+      db.execute(drop);
+    }
+  }
+
+  @Test
   void permissionsAndApprovalRace() throws Exception {
     var initial = send("purchasing", "", body(key, 2));
     String no = number(initial);
