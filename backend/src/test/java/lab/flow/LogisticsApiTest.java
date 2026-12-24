@@ -88,4 +88,20 @@ class LogisticsApiTest {
       db.update("DELETE FROM partner WHERE id=?", id);
     }
   }
+
+  @Test
+  void binsAreUniqueWithinWarehouse() throws Exception {
+    var east = Map.of("warehouse", "E01", "bin", id);
+    var west = Map.of("warehouse", "W01", "bin", id);
+    call("warehouse", "shelves", east, 403);
+    call("admin", "shelves", east, 200);
+    try {
+      call("admin", "shelves", east, 409);
+      call("admin", "shelves", west, 200);
+      call("admin", "shelves", Map.of("warehouse", "UNKNOWN", "bin", id), 409);
+      assertThat(call("warehouse", "shelves", null, 200)).contains("A-01", "B-01", id);
+    } finally {
+      db.update("DELETE FROM shelf WHERE bin=?", id);
+    }
+  }
 }
