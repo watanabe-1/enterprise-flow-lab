@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 
 test("商品マスタの追跡区分を確認して再読み込みする", async ({ page, request }) => {
   await page.goto("http://frontend:3000");
@@ -38,7 +38,69 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
-test("管理者が商品を登録・検索・変更・廃止し、廃止品を参照する", async ({ page }) => {
+async function exercisePurchase(browser: Browser, sku: string) {
+  async function open(login: string, password: string) {
+    const page = await browser.newPage();
+    await page.goto("http://frontend:3000");
+    await page.getByRole("link", { name: "ログイン" }).click();
+    await page.locator("#username").fill(login);
+    await page.locator("#password").fill(password);
+    await page.locator("#kc-login").click();
+    await page.getByRole("link", { name: "発注申請" }).click();
+    return page;
+  }
+  const applicant = await open("purchasing", process.env.LOGIN_PURCHASING!);
+  const stale = await applicant.evaluate(
+    async () =>
+      (
+        await fetch("/requests/operations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "history", number: "PO-1", expectedLogin: "approver" }),
+        })
+      ).status,
+  );
+  expect(stale).toBe(403);
+  await applicant.getByRole("combobox").selectOption(sku);
+  await applicant.getByRole("spinbutton").fill("2");
+  await applicant.route(
+    "**/requests/operations",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await applicant.getByRole("button", { name: "申請する" }).click();
+  await expect(applicant.getByRole("main").getByRole("alert")).toContainText("通信");
+  await applicant.reload();
+  await applicant.getByRole("button", { name: "同じ依頼を再送" }).click();
+  await expect(applicant.getByRole("status")).toContainText("受付済み申請");
+  const row = applicant.getByRole("row").filter({ hasText: sku });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("button", { name: "承認" })).toHaveCount(0);
+  const number = await row.locator("code").innerText();
+  const approver = await open("approver", process.env.LOGIN_APPROVER!);
+  const target = approver.getByRole("row").filter({ hasText: sku });
+  await expect(target.locator("code")).toHaveText(number);
+  approver.once("dialog", (dialog) => dialog.accept());
+  await target.getByRole("button", { name: "承認" }).click();
+  await expect(target).toContainText("承認済み");
+  await target.getByRole("button", { name: "履歴" }).click();
+  const events = approver.getByRole("region", { name: "操作履歴" }).locator("li");
+  await expect(events).toHaveText([/承認待ち.*purchasing/, /承認済み.*approver/]);
+  await approver.close();
+  await applicant.reload();
+  await expect(row).toContainText("承認済み");
+  await applicant.close();
+}
+
+test("商品を登録・変更し、申請の再送・別人承認・履歴確認後に廃止する", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
   const sku = process.env.E2E_SKU!;
   expect(sku).toMatch(/^E2E-[A-F0-9]{20}$/);
   await page.goto("http://frontend:3000");
@@ -76,6 +138,7 @@ test("管理者が商品を登録・検索・変更・廃止し、廃止品を�
   await expect(dialog).toBeHidden();
   await search.fill("USBケーブル 黒");
   await expect(button(sku)).toBeVisible();
+  await exercisePurchase(browser, sku);
   await button(sku).click();
   await button("廃止する").click();
   await button("廃止を確定").click();

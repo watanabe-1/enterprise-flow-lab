@@ -1,6 +1,6 @@
 # ロードマップ
 
-[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。次は[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)を整えてからPhase 2に進む。学習完了は本人が実習後に記録する。
+[Phase 0](docs/requirements/phase-0-review.md)と[Phase 1](docs/requirements/phase-1-review.md)の実装を検証済み。[Phase 1.5の移行レビュー](docs/requirements/phase-1-5-review.md)で[採番](https://github.com/watanabe-1/enterprise-flow-lab/issues/22)、[承認](https://github.com/watanabe-1/enterprise-flow-lab/issues/23)、[伝票履歴](https://github.com/watanabe-1/enterprise-flow-lab/issues/24)の結果を確認する。学習完了は本人が実習後に記録する。
 
 |Phase|代表実習|出口条件|
 |---|---|---|

@@ -1,6 +1,6 @@
 # セキュリティ方針
 
-対象はmainの学習用コード。架空データとループバック接続を前提とする。[認証用Keycloak](docs/adr/0009-catalog-security.md)、商品API、開発用DBユーザー、root実行のコンテナを外部へ公開しない。.env.login と .env.verify は認証情報を含むため共有しない。Composeの展開設定も表示せず、構文確認は config --quiet を使う。
+対象はmainの学習用コード。架空データとループバック接続を前提とする。[認証用Keycloak](docs/adr/0009-catalog-security.md)、商品・発注申請API、開発用DBユーザー、root実行のコンテナを外部へ公開しない。.env.login、.env.verify、.env.purchase-login、.env.purchase-verify は認証情報を含むため共有しない。Composeの展開設定も表示せず、構文確認は config --quiet を使う。
 
 ## 報告
 

@@ -29,5 +29,8 @@ export default async function Home() {
         <a href="/auth/login">再ログイン</a>
       </main>
     );
-  return <Catalog token={token} admin={(await me.json()).admin === true} />;
+  const roles = await me.json();
+  return (
+    <Catalog token={token} admin={roles.admin === true} purchasing={roles.purchasing === true} />
+  );
 }

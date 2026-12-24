@@ -1,6 +1,45 @@
 * {
   box-sizing: border-box;
 }
+header a {
+  color: #bdece3;
+}
+.requests section {
+  padding: 20px;
+  margin: 20px 0;
+  overflow: auto;
+}
+.requests h2 {
+  padding: 0;
+}
+.requests form {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.requests label {
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+  font-weight: 600;
+}
+.requests select {
+  min-width: 0;
+}
+.requests input {
+  width: 10rem;
+}
+.requests li {
+  margin: 12px 0;
+}
+.requests td {
+  white-space: nowrap;
+}
+.requests td button + button {
+  margin-left: 8px;
+}
 body {
   margin: 0;
   background: #f4f7fa;
