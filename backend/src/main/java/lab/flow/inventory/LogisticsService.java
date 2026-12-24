@@ -1,0 +1,346 @@
+package lab.flow.inventory;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.*;
+import java.util.*;
+import lab.flow.catalog.ProductAvailability;
+import lab.flow.partners.PartnerDirectory;
+import lab.flow.purchasing.ApprovedRequests;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+class LogisticsService {
+
+  private final JdbcTemplate db;
+  private final ProductAvailability products;
+  private final PartnerDirectory partners;
+  private final ApprovedRequests requests;
+  private final JsonMapper json;
+
+  LogisticsService(
+    JdbcTemplate db,
+    ProductAvailability products,
+    PartnerDirectory partners,
+    ApprovedRequests requests,
+    JsonMapper json
+  ) {
+    this.db = db;
+    this.products = products;
+    this.partners = partners;
+    this.requests = requests;
+    this.json = json;
+  }
+
+  record Command(
+    String action,
+    UUID key,
+    String ref,
+    String sku,
+    String warehouse,
+    String bin,
+    String partner,
+    Integer quantity,
+    String serial,
+    String reason
+  ) {}
+
+  record Result(String number, String state) {}
+
+  record Line(
+    String sku,
+    String warehouse,
+    String bin,
+    String serial,
+    int quantity,
+    String partner
+  ) {}
+
+  record Document(
+    String number,
+    String kind,
+    String state,
+    String actor,
+    Line line,
+    int processed
+  ) {}
+
+  record Delta(int waiting, int isolated, int available, int reserved) {}
+
+  static final Delta NONE = new Delta(0, 0, 0, 0);
+
+  static void check(boolean ok) {
+    if (!ok) throw new ResponseStatusException(HttpStatus.CONFLICT);
+  }
+
+  static void valid(boolean ok) {
+    if (!ok) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+  }
+
+  static void permitted(boolean ok) {
+    if (!ok) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+  }
+
+  static boolean has(String s) {
+    return s != null && !s.isBlank() && s.length() <= 100;
+  }
+
+  static String serial(Command c) {
+    return c.serial() == null ? "" : c.serial();
+  }
+
+  static int count(Command c) {
+    valid(c.quantity() != null && c.quantity() > 0);
+    return c.quantity();
+  }
+
+  static void validateUnit(Line line, boolean tracked) {
+    valid(
+      tracked
+        ? has(line.serial()) &&
+            line.serial().matches("[A-Z0-9-]{1,64}") &&
+            Math.abs((long) line.quantity()) == 1
+        : line.serial().isEmpty()
+    );
+  }
+
+  private void location(Command c) {
+    valid(has(c.warehouse()) && has(c.bin()));
+    check(
+      Boolean.TRUE.equals(
+        db.queryForObject(
+          "SELECT EXISTS(SELECT 1 FROM shelf WHERE warehouse=? AND bin=?)",
+          Boolean.class,
+          c.warehouse(),
+          c.bin()
+        )
+      )
+    );
+  }
+
+  private Document read(ResultSet r, int index) throws SQLException {
+    return new Document(
+      r.getString("number"),
+      r.getString("kind"),
+      r.getString("state"),
+      r.getString("actor"),
+      new Line(
+        r.getString("sku"),
+        r.getString("warehouse"),
+        r.getString("bin"),
+        r.getString("serial"),
+        r.getInt("quantity"),
+        r.getString("partner_id")
+      ),
+      r.getInt("processed")
+    );
+  }
+
+  private Document lock(Command c, String kind) {
+    valid(has(c.ref()));
+    var rows = db.query(
+      "SELECT * FROM logistics_doc WHERE number=? AND kind=? FOR UPDATE",
+      this::read,
+      c.ref(),
+      kind
+    );
+    check(rows.size() == 1);
+    return rows.getFirst();
+  }
+
+  private String create(
+    String kind,
+    String prefix,
+    String ref,
+    String login,
+    Line line,
+    String state,
+    String reason
+  ) {
+    String number = kind.equals("ORDER")
+      ? ref
+      : prefix +
+        db.queryForObject(
+          "SELECT nextval(CAST(? AS regclass))",
+          Long.class,
+          switch (prefix) {
+            case "GR-" -> "gr_number";
+            case "GI-" -> "gi_number";
+            default -> "logistics_number";
+          }
+        );
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,source,request_no,actor,partner_id,warehouse,bin,sku,serial,quantity,state,reason)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+      """,
+      number,
+      kind,
+      kind.equals("ORDER") ? null : ref,
+      kind.equals("ORDER") ? ref : null,
+      login,
+      line.partner(),
+      line.warehouse(),
+      line.bin(),
+      line.sku(),
+      line.serial(),
+      line.quantity(),
+      state,
+      reason
+    );
+    return number;
+  }
+
+  private void transition(Document doc, String next, int add) {
+    check(
+      db.update(
+        "UPDATE logistics_doc SET state=?,processed=processed+? WHERE number=? AND state=?",
+        next,
+        add,
+        doc.number(),
+        doc.state()
+      ) == 1
+    );
+  }
+
+  private boolean move(Line l, Delta d) {
+    if (d.equals(NONE)) return true;
+    db.update(
+      "INSERT INTO inventory_balance(warehouse,bin,sku,serial) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+      l.warehouse(),
+      l.bin(),
+      l.sku(),
+      l.serial()
+    );
+    return (
+      db.update(
+        """
+        UPDATE inventory_balance SET waiting=waiting+?,isolated=isolated+?,available=available+?,reserved=reserved+?
+        WHERE warehouse=? AND bin=? AND sku=? AND serial=?
+        AND waiting+?>=0 AND isolated+?>=0 AND available+?>=0 AND reserved+?>=0
+        """,
+        d.waiting(),
+        d.isolated(),
+        d.available(),
+        d.reserved(),
+        l.warehouse(),
+        l.bin(),
+        l.sku(),
+        l.serial(),
+        d.waiting(),
+        d.isolated(),
+        d.available(),
+        d.reserved()
+      ) == 1
+    );
+  }
+
+  @Transactional
+  public Result execute(Command c, String login) {
+    valid(c.key() != null && has(c.action()));
+    String payload = json.writeValueAsString(c);
+    // Serialize only retries for this actor and action. A collision only adds waiting.
+    db.queryForObject(
+      "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
+      Object.class,
+      login + "/" + c.action() + "/" + c.key()
+    );
+    var previous = db.query(
+      "SELECT number,current_state,payload=CAST(? AS jsonb) FROM logistics_event WHERE actor=? AND action=? AND request_key=?",
+      (r, i) -> {
+        check(r.getBoolean(3));
+        return new Result(r.getString(1), r.getString(2));
+      },
+      payload,
+      login,
+      c.action(),
+      c.key()
+    );
+    if (!previous.isEmpty()) return previous.getFirst();
+    OffsetDateTime now = OffsetDateTime.now(ZoneId.of("Asia/Tokyo"));
+    LocalDate date = now.toLocalDate();
+    String number,
+      state,
+      prior = null;
+    Line line;
+    Delta delta = NONE;
+    switch (c.action()) {
+      case "ORDER" -> {
+        valid(has(c.partner()) && has(c.ref()) && c.quantity() == null && c.sku() == null);
+        var approved = requests.requireOwn(login, c.ref());
+        check(products.activeForRequest(approved.sku()));
+        partners.requireActive(c.partner(), "SUPPLIER", date);
+        location(c);
+        line = new Line(
+          approved.sku(),
+          c.warehouse(),
+          c.bin(),
+          "",
+          approved.quantity(),
+          c.partner()
+        );
+        state = "OPEN";
+        number = create("ORDER", "", c.ref(), login, line, state, null);
+      }
+      case "RECEIVE" -> {
+        var po = lock(c, "ORDER");
+        int qty = count(c);
+        Line item = po.line();
+        check(qty <= item.quantity() - po.processed());
+        line = new Line(item.sku(), item.warehouse(), item.bin(), serial(c), qty, item.partner());
+        validateUnit(line, products.serialized(item.sku()));
+        transition(po, qty == item.quantity() - po.processed() ? "RECEIVED" : "PARTIAL", qty);
+        state = "WAITING";
+        number = create("RECEIPT", "GR-", po.number(), login, line, state, null);
+        delta = new Delta(qty, 0, 0, 0);
+      }
+      case "ACCEPT", "REJECT", "STORE" -> {
+        var gr = lock(c, "RECEIPT");
+        line = gr.line();
+        number = gr.number();
+        prior = gr.state();
+        int qty = line.quantity();
+        boolean store = c.action().equals("STORE");
+        check(prior.equals(store ? "CHECKED" : "WAITING"));
+        state = store ? "STORED" : c.action().equals("ACCEPT") ? "CHECKED" : "REJECTED";
+        if (store) delta = new Delta(-qty, 0, qty, 0);
+        if (state.equals("REJECTED")) delta = new Delta(-qty, qty, 0, 0);
+        transition(gr, state, 0);
+      }
+      // NEXT
+      default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    }
+    check(move(line, delta));
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,source,previous_state,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      VALUES(?,?,?,CAST(? AS jsonb),?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      """,
+      login,
+      c.action(),
+      c.key(),
+      payload,
+      number,
+      c.ref(),
+      prior,
+      state,
+      date,
+      now,
+      line.warehouse(),
+      line.bin(),
+      line.sku(),
+      line.serial(),
+      delta.waiting(),
+      delta.isolated(),
+      delta.available(),
+      delta.reserved()
+    );
+    return new Result(number, state);
+  }
+}

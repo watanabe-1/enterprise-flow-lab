@@ -104,4 +104,163 @@ class LogisticsApiTest {
       db.update("DELETE FROM shelf WHERE bin=?", id);
     }
   }
+
+  String post(String role, Map<String, Object> body, int status) throws Exception {
+    String result = call(role, "logistics", body, status);
+    return status == 200 ? json.readTree(result).get("number").asString() : "";
+  }
+
+  Map<String, Object> operation(String action, String ref, Object... args) {
+    Map<String, Object> data = new HashMap<>();
+    data.put("action", action);
+    data.put("key", UUID.randomUUID().toString());
+    if (ref != null) data.put("ref", ref);
+    for (int i = 0; i < args.length; i += 2) data.put((String) args[i], args[i + 1]);
+    return data;
+  }
+
+  String request(int count) throws Exception {
+    var input = Map.of("requestKey", UUID.randomUUID().toString(), "sku", id, "quantity", count);
+    return json
+      .readTree(call("purchasing", "purchase-requests", input, 201))
+      .get("number")
+      .asString();
+  }
+
+  String order(int count) throws Exception {
+    String no = request(count);
+    var data = operation("ORDER", no, "partner", "HAZUKI", "warehouse", "E01", "bin", "A-01");
+    post("purchasing", data, 409);
+    call("approver", "purchase-requests/" + no + "/approve", Map.of(), 200);
+    post("approver", data, 403);
+    post(
+      "purchasing",
+      operation("ORDER", no, "partner", "HOKA", "warehouse", "E01", "bin", "A-01"),
+      409
+    );
+    String number = post("purchasing", data, 200);
+    assertThat(post("purchasing", data, 200)).isEqualTo(number);
+    data.put("key", UUID.randomUUID().toString());
+    post("purchasing", data, 409);
+    return number;
+  }
+
+  void product(boolean serial) {
+    db.update("INSERT INTO product(sku,name,serialized) VALUES(?,?,?)", id, "試験商品", serial);
+  }
+
+  void cleanup() {
+    db.update("DELETE FROM logistics_event WHERE sku=?", id);
+    db.update("DELETE FROM logistics_doc WHERE sku=?", id);
+    db.update("DELETE FROM inventory_balance WHERE sku=?", id);
+    db.update("DELETE FROM purchase_event WHERE sku=?", id);
+    db.update("DELETE FROM purchase_request WHERE sku=?", id);
+    db.update("DELETE FROM product WHERE sku=?", id);
+  }
+
+  void balance(long waiting, long isolated, long available, long reserved) {
+    String columns =
+      "coalesce(sum(waiting),0),coalesce(sum(isolated),0),coalesce(sum(available),0),coalesce(sum(reserved),0)";
+    for (String table : List.of("inventory_balance", "logistics_event")) {
+      var row = db.queryForObject(
+        "SELECT " + columns + " FROM " + table + " WHERE sku=? AND warehouse='E01' AND bin='A-01'",
+        (rs, i) -> List.of(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)),
+        id
+      );
+      assertThat(row).containsExactly(waiting, isolated, available, reserved);
+    }
+  }
+
+  String receive(String po, int n) throws Exception {
+    var input = operation("RECEIVE", po, "quantity", n);
+    var gr = post("warehouse", input, 200);
+    assertThat(gr).startsWith("GR-");
+    assertThat(post("warehouse", input, 200)).isEqualTo(gr);
+    input.put("quantity", n + 1);
+    post("warehouse", input, 409);
+    return gr;
+  }
+
+  void store(String gr) throws Exception {
+    post("warehouse", operation("ACCEPT", gr), 200);
+    post("warehouse", operation("ACCEPT", gr), 409);
+    post("warehouse", operation("STORE", gr), 200);
+    post("warehouse", operation("STORE", gr), 409);
+  }
+
+  @Test
+  void splitReceipts() throws Exception {
+    product(false);
+    try {
+      String po = order(10);
+      balance(0, 0, 0, 0);
+      post("sales", operation("RECEIVE", po, "quantity", 6), 403);
+      String first = receive(po, 6);
+      balance(6, 0, 0, 0);
+      post("warehouse", operation("RECEIVE", po, "quantity", 5), 409);
+      store(first);
+      balance(0, 0, 6, 0);
+      String last = receive(po, 4);
+      assertThat(last).isNotEqualTo(first);
+      balance(4, 0, 6, 0);
+      store(last);
+      balance(0, 0, 10, 0);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 409);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void sameSerialCannotEnterTwice() throws Exception {
+    product(true);
+    try {
+      var po = order(2);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 400);
+      var first = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-1"), 200);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-1"), 409);
+      balance(1, 0, 0, 0);
+      store(first);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-2"), 200);
+      balance(1, 0, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void ledgerFailureUndoesReceipt() throws Exception {
+    product(false);
+    try {
+      var po = order(1);
+      var input = operation("RECEIVE", po, "quantity", 1);
+      String constraint = "fail_" + id;
+      // Both identifiers and the test SKU use only generated ASCII letters and digits.
+      db.execute(
+        "ALTER TABLE logistics_event ADD CONSTRAINT " +
+          constraint +
+          " CHECK (action <> 'RECEIVE' OR sku <> '" +
+          id +
+          "')"
+      );
+      try {
+        String error = call("warehouse", "logistics", input, 500);
+        assertThat(error).doesNotContain(id, "INSERT", input.get("key").toString());
+        balance(0, 0, 0, 0);
+        assertThat(
+          db.queryForObject("SELECT processed FROM logistics_doc WHERE number=?", Integer.class, po)
+        ).isZero();
+        assertThat(
+          db.queryForObject("SELECT count(*) FROM logistics_doc WHERE sku=?", Integer.class, id)
+        ).isOne();
+      } finally {
+        db.execute("ALTER TABLE logistics_event DROP CONSTRAINT " + constraint);
+      }
+      String gr = post("warehouse", input, 200);
+      assertThat(gr).startsWith("GR-");
+      balance(1, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
 }
