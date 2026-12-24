@@ -69,6 +69,7 @@ class StockCounts {
     var ticket = new Ticket(c, login, payload, OffsetDateTime.now(ZoneId.of("Asia/Tokyo")));
     return switch (c.action()) {
       case "SHORTAGE" -> report(ticket);
+      case "REASSIGN" -> reassign(ticket);
       // ROUTES
       default -> throw new IllegalArgumentException();
     };
@@ -182,5 +183,62 @@ class StockCounts {
       reserved
     );
     return new Result(number, after);
+  }
+
+  private Result reassign(Ticket t) {
+    var c = t.c();
+    var so = sale(c.ref(), "HOLD");
+    var old = so.line();
+    valid(has(c.bin()) && !old.bin().equals(c.bin()));
+    check(
+      db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM logistics_doc WHERE source=? AND kind='COUNT' AND bin=? AND serial=?)",
+        Boolean.class,
+        c.ref(),
+        old.bin(),
+        old.serial()
+      )
+    );
+    check(products.activeForRequest(old.sku()));
+    check(
+      db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM shelf WHERE warehouse=? AND bin=?)",
+        Boolean.class,
+        old.warehouse(),
+        c.bin()
+      )
+    );
+    String serial = c.serial() == null ? old.serial() : c.serial();
+    if (!serial.equals(old.serial())) valid(
+      Boolean.TRUE.equals(c.confirmed()) && old.serial().equals(c.previousSerial())
+    );
+    Line target = new Line(
+      old.sku(),
+      old.warehouse(),
+      c.bin(),
+      serial,
+      old.quantity(),
+      old.partner()
+    );
+    validateUnit(target, products.serialized(target.sku()));
+    gate.open(target);
+    gate.apply(target, -target.quantity(), target.quantity(), 0);
+    db.update(
+      "UPDATE logistics_doc SET bin=?,serial=?,state='RESERVED' WHERE number=?",
+      target.bin(),
+      serial,
+      c.ref()
+    );
+    return log(
+      t,
+      c.action(),
+      so.number(),
+      target,
+      "HOLD",
+      "RESERVED",
+      -target.quantity(),
+      target.quantity(),
+      0
+    );
   }
 }

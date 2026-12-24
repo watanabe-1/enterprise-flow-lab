@@ -21,6 +21,7 @@ class CountController {
   Result submit(@RequestBody StockCounts.Command input, JwtAuthenticationToken user) {
     valid(input.action() != null && input.key() != null);
     String role = switch (input.action()) {
+      case "REASSIGN" -> "sales";
       case "SHORTAGE" -> "warehouse";
       default -> throw new org.springframework.web.server.ResponseStatusException(
         HttpStatus.BAD_REQUEST

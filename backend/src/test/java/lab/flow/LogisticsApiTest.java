@@ -30,6 +30,12 @@ class LogisticsApiTest {
   String id = "T" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
   String call(String role, String path, Object input, int expected) throws Exception {
+    var result = exchange(role, path, input);
+    assertThat(result.statusCode()).as("%s %s", role, path).isEqualTo(expected);
+    return result.body();
+  }
+
+  HttpResponse<String> exchange(String role, String path, Object input) throws Exception {
     try (var client = HttpClient.newHttpClient()) {
       var req = HttpRequest.newBuilder(
         URI.create("http://localhost:" + port + "/api/" + path)
@@ -38,9 +44,7 @@ class LogisticsApiTest {
       if (input != null) req
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input)));
-      var result = client.send(req.build(), HttpResponse.BodyHandlers.ofString());
-      assertThat(result.statusCode()).as("%s %s", role, path).isEqualTo(expected);
-      return result.body();
+      return client.send(req.build(), HttpResponse.BodyHandlers.ofString());
     }
   }
 
@@ -643,6 +647,99 @@ class LogisticsApiTest {
       assertThat(call("warehouse", "logistics", null, 200)).contains(sc, "frozen");
     } finally {
       cleanup();
+    }
+  }
+
+  void extraShelf() {
+    db.update("INSERT INTO shelf(warehouse,bin) VALUES ('E01',?)", id);
+  }
+
+  void supply(String bin, String serial) throws Exception {
+    String req = request(1);
+    call("approver", "purchase-requests/" + req + "/approve", Map.of(), 200);
+    post(
+      "purchasing",
+      operation("ORDER", req, "partner", "HAZUKI", "warehouse", "E01", "bin", bin),
+      200
+    );
+    String gr = post("warehouse", operation("RECEIVE", req, "quantity", 1, "serial", serial), 200);
+    store(gr);
+  }
+
+  void dispose() {
+    cleanup();
+    db.update("DELETE FROM shelf WHERE warehouse='E01' AND bin=?", id);
+  }
+
+  @Test
+  void competingReassignments() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String a = allocated();
+      issue(a);
+      supply(id, "");
+      String bin = id + "B";
+      db.update("INSERT INTO shelf VALUES ('E01',?)", bin);
+      supply(bin, "");
+      String b = sale(1, "", "E01", bin);
+      reserve(b);
+      issue(b);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var left = pool.submit(() -> {
+          barrier.await();
+          return exchange(
+            "sales",
+            "logistics/counts",
+            operation("REASSIGN", a, "bin", id)
+          ).statusCode();
+        });
+        var right = pool.submit(() -> {
+          barrier.await();
+          return exchange(
+            "sales",
+            "logistics/counts",
+            operation("REASSIGN", b, "bin", id)
+          ).statusCode();
+        });
+        assertThat(List.of(left.get(), right.get())).containsExactlyInAnyOrder(200, 409);
+        assertThat(List.of(status(a), status(b))).containsExactlyInAnyOrder("RESERVED", "HOLD");
+        assertThat(
+          db.queryForObject(
+            "SELECT reserved FROM inventory_balance WHERE sku=? AND bin=?",
+            Integer.class,
+            id,
+            id
+          )
+        ).isOne();
+      }
+    } finally {
+      dispose();
+      db.update("DELETE FROM shelf WHERE bin=?", id + "B");
+    }
+  }
+
+  @Test
+  void explicitUnitChange() throws Exception {
+    product(true);
+    try {
+      extraShelf();
+      supply("A-01", "S1");
+      supply(id, "S2");
+      String so = sale(1, "S1", "E01", "A-01");
+      reserve(so);
+      issue(so);
+      var change = operation("REASSIGN", so, "bin", id, "serial", "S2", "previousSerial", "S1");
+      countAction("warehouse", change, 403);
+      countAction("sales", change, 400);
+      change.put("confirmed", true);
+      assertThat(countAction("sales", change, 200)).isEqualTo(so);
+      assertThat(countAction("sales", change, 200)).isEqualTo(so);
+      assertThat(status(so)).isEqualTo("RESERVED");
+      ship(so);
+    } finally {
+      dispose();
     }
   }
 }
