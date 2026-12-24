@@ -48,12 +48,24 @@ class LogisticsQuery {
       warehouse || sales || admin
         ? db.queryForList(
             """
-            SELECT *, waiting+isolated+available+reserved AS physical
-            FROM inventory_balance ORDER BY warehouse,bin,sku,serial
+            SELECT b.*, waiting+isolated+available+reserved AS physical,
+              sc.number IS NOT NULL AS frozen, CASE WHEN sc.number IS NULL THEN b.available ELSE 0 END AS sellable
+            FROM inventory_balance b LEFT JOIN (SELECT * FROM stock_count WHERE closed_at IS NULL) sc
+            USING(warehouse,bin,sku,serial) ORDER BY warehouse,bin,sku,serial
+            """
+          )
+        : List.of();
+    var counts =
+      warehouse || admin
+        ? db.queryForList(
+            """
+            SELECT sc.*,d.state,d.source,d.actor,d.quantity AS planned FROM stock_count sc JOIN logistics_doc d USING(number) ORDER BY sc.batch,sc.bin
             """
           )
         : List.of();
     return Map.of(
+      "counts",
+      counts,
       "documents",
       docs,
       "events",

@@ -597,4 +597,52 @@ class LogisticsApiTest {
       cleanup();
     }
   }
+
+  String countAction(String role, Map<String, Object> body, int expected) throws Exception {
+    String response = call(role, "logistics/counts", body, expected);
+    return expected == 200 ? json.readTree(response).get("number").asString() : "";
+  }
+
+  String issue(String so) throws Exception {
+    return countAction("warehouse", operation("SHORTAGE", so, "found", 0), 200);
+  }
+
+  String allocated() throws Exception {
+    store(receive(order(1), 1));
+    String so = sale(1);
+    assertThat(reserve(so)).isEqualTo("RESERVED");
+    return so;
+  }
+
+  String status(String number) {
+    return db.queryForObject(
+      "SELECT state FROM logistics_doc WHERE number=?",
+      String.class,
+      number
+    );
+  }
+
+  @Test
+  void shortageHoldsOrderAndBlocksStock() throws Exception {
+    product(false);
+    try {
+      String so = allocated();
+      var report = operation("SHORTAGE", so, "found", 0);
+      countAction("sales", report, 403);
+      String sc = countAction("warehouse", report, 200);
+      assertThat(sc).startsWith("SC-");
+      assertThat(countAction("warehouse", report, 200)).isEqualTo(sc);
+      report.put("found", 1);
+      countAction("warehouse", report, 409);
+      assertThat(status(so)).isEqualTo("HOLD");
+      balance(0, 0, 1, 0);
+      post("sales", operation("RESERVE", so), 409);
+      post("warehouse", operation("PICK", so), 409);
+      post("warehouse", operation("SHIP", so), 409);
+      post("warehouse", operation("RECEIVE", order(1), "quantity", 1), 409);
+      assertThat(call("warehouse", "logistics", null, 200)).contains(sc, "frozen");
+    } finally {
+      cleanup();
+    }
+  }
 }
