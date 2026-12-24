@@ -418,4 +418,104 @@ class LogisticsApiTest {
       cleanup();
     }
   }
+
+  void retire() {
+    db.update("UPDATE product SET retired=true,version=version+1 WHERE sku=?", id);
+  }
+
+  @Test
+  void clearRetiredStockWithApproval() throws Exception {
+    product(false);
+    try {
+      store(receive(order(2), 2));
+      retire();
+      call(
+        "purchasing",
+        "purchase-requests",
+        Map.of("requestKey", UUID.randomUUID().toString(), "sku", id, "quantity", 1),
+        409
+      );
+      var cmd = operation(
+        "ADJUST",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        -2,
+        "reason",
+        "廃止整理"
+      );
+      post("sales", cmd, 403);
+      var no = post("warehouse", cmd, 200);
+      balance(0, 0, 2, 0);
+      var approve = operation("AUTHORIZE", no);
+      post("warehouse", approve, 403);
+      post("admin", approve, 200);
+      post("admin", approve, 200);
+      post("admin", operation("AUTHORIZE", no), 409);
+      balance(0, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void finishConfirmedRemainder() throws Exception {
+    product(false);
+    try {
+      var po = order(10);
+      store(receive(po, 6));
+      retire();
+      store(receive(po, 4));
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 409);
+      post(
+        "sales",
+        operation(
+          "SALE",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "partner",
+          "HOKA",
+          "quantity",
+          1
+        ),
+        409
+      );
+      balance(0, 0, 10, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void retiredReturnNeedsOriginalShipment() throws Exception {
+    product(false);
+    try {
+      store(receive(order(1), 1));
+      String so = sale(1);
+      reserve(so);
+      String gi = ship(so);
+      retire();
+      var wrong = refund(gi, 1, "");
+      wrong.put("sku", "AC-001");
+      post("warehouse", wrong, 409);
+      wrong = refund(gi, 1, "");
+      wrong.put("partner", "HAZUKI");
+      post("warehouse", wrong, 409);
+      String rt = post("warehouse", refund(gi, 1, ""), 200);
+      post("warehouse", operation("RELEASE", rt), 409);
+      balance(0, 1, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
 }

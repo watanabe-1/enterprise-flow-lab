@@ -22,4 +22,8 @@ public class ProductAvailability {
   public boolean serialized(String sku) {
     return products.find(sku).serialized();
   }
+
+  public boolean known(String sku) {
+    return products.find(sku) != null;
+  }
 }

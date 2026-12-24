@@ -411,7 +411,48 @@ class LogisticsService {
         } else state = "DEFECTIVE";
         transition(returned, state, 0);
       }
-      // NEXT
+      case "ADJUST" -> {
+        valid(
+          has(c.sku()) &&
+            has(c.reason()) &&
+            c.quantity() != null &&
+            c.quantity() != 0 &&
+            c.quantity() != Integer.MIN_VALUE &&
+            c.ref() == null
+        );
+        location(c);
+        boolean active = products.activeForRequest(c.sku());
+        check(active || c.quantity() < 0);
+        check(products.known(c.sku()));
+        line = new Line(c.sku(), c.warehouse(), c.bin(), serial(c), c.quantity(), null);
+        validateUnit(line, products.serialized(c.sku()));
+        if (!line.serial().isEmpty() && line.quantity() > 0) {
+          check(
+            Boolean.FALSE.equals(
+              db.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM logistics_doc WHERE sku=? AND serial=? AND kind IN ('RECEIPT','SHIPMENT'))",
+                Boolean.class,
+                line.sku(),
+                line.serial()
+              )
+            )
+          );
+        }
+        state = "PROPOSED";
+        number = create("ADJUSTMENT", "AD-", null, login, line, state, c.reason());
+      }
+      case "AUTHORIZE" -> {
+        var doc = lock(c, "ADJUSTMENT");
+        permitted(!doc.actor().equals(login));
+        line = doc.line();
+        number = doc.number();
+        prior = doc.state();
+        check(prior.equals("PROPOSED"));
+        if (line.quantity() > 0) check(products.activeForRequest(line.sku()));
+        state = "ADJUSTED";
+        transition(doc, state, 0);
+        delta = new Delta(0, 0, line.quantity(), 0);
+      }
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
     if (!moved) check(move(line, delta));

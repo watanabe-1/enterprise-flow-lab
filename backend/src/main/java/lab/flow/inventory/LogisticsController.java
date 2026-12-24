@@ -39,6 +39,8 @@ class LogisticsController {
       case "SALE", "RESERVE", "CANCEL" -> "sales";
       case "REJECT" -> "warehouse";
       case "PICK", "PACK", "SHIP", "RETURN", "RELEASE", "DEFECT" -> "warehouse";
+      case "ADJUST" -> "warehouse";
+      case "AUTHORIZE" -> "admin";
       case "RECEIVE", "ACCEPT", "STORE" -> "warehouse";
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     };
