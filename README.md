@@ -43,6 +43,8 @@ node scripts/smoke.mjs
 
 [入出庫の操作手順](docs/development/logistics.md) → [Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md) → [Phase 2の移行レビュー](docs/requirements/phase-2-review.md)。[Goal設定用テキスト](docs/requirements/phase-2-goal.md#codexのgoal設定用)も参照できる。
 
+次の実習は[Phase 2.5 在庫差異・棚卸・物流例外処理](docs/requirements/phase-2-5-goal.md)。[Goal設定用テキスト](docs/requirements/phase-2-5-goal.md#codexのgoal設定用)から開始できる。
+
 ## リポジトリ
 
 |場所|内容|

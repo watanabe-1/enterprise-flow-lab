@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -106,6 +107,7 @@ try {
     ),
     "0",
   );
+  assert.equal(sql(readFileSync(new URL("./inventory-check.sql", import.meta.url), "utf8")), "");
   console.log(
     "Verified browser approval, split receipts, concurrent reservations, two shipments and ledger reconciliation",
   );

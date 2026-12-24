@@ -8,6 +8,7 @@
 |1|[商品を安全に保守する](docs/curriculum/guide.md#p1)|重複409、権限不足403、成功時のみ履歴1件。[Phase 1の目標と完了条件](docs/requirements/phase-1-goal.md)に沿って移行を判定する|
 |1.5|[共通業務基盤・マスタ整備](docs/requirements/phase-1-5-goal.md)|同一申請の保存1件、本人承認の拒否、成功時のみ履歴1件。廃止後の参照条件を確定する|
 |2|[入荷から出荷を追う](docs/curriculum/guide.md#p2)|[Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md)に沿い、残1個に2件同時要求で成功1件、履歴から残数再現|
+|2.5|[欠品から再引当・棚卸へ](docs/curriculum/guide.md#p25)|[Phase 2.5の目標と完了条件](docs/requirements/phase-2-5-goal.md)に沿い、受注を維持し、誤格納と紛失による数量変化を区別できる|
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|会計演習の残高に一致、再送しても二重計上ゼロ|
 |4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|中断後と一括実行の合計が一致、締済月の更新拒否|
 |5|[遅延と重複を扱う](docs/curriculum/guide.md#p5)|順不同・再送後も日次確定数と一致|
@@ -17,7 +18,7 @@
 |9|[性能と耐障害性を測る](docs/curriculum/guide.md#p9)|同一結果で変更前後の時間・CPU・メモリを記録|
 |10|[境界を見直す](docs/curriculum/guide.md#p10)|既存シナリオが通り、採否を数値と要件で説明|
 
-主経路は0→1→1.5→2→3→4→5。6は3から、7→8は0から並行可。9は2以降に小規模測定から始める。10で継続判断。[次のIssue候補](docs/requirements/backlog.md)を参照。
+主経路は0→1→1.5→2→2.5→3→4→5。Phase 2の移行判定後に、会計連携の前に棚卸と物流の例外処理を学ぶ段階を追加した。6は3から、7→8は0から並行可。9は2以降に小規模測定から始める。10で継続判断。[次のIssue候補](docs/requirements/backlog.md)を参照。
 
 ## 未確定事項
 
