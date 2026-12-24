@@ -25,6 +25,44 @@ class RequestService {
 
   record Result(Document document, boolean created) {}
 
+  record Inbox(Member member, java.util.List<Document> requests) {}
+
+  @Transactional
+  public Inbox list(String login) {
+    var actor = member(login);
+    return new Inbox(actor, requests.visible(actor));
+  }
+
+  @Transactional
+  public Document approve(String login, String number) {
+    var actor = member(login);
+    if (!actor.approver()) throw forbidden();
+    var doc = requests.lock(number);
+    if (
+      doc == null ||
+      !actor.organization().equals(doc.organization()) ||
+      doc.applicant().equals(login)
+    ) throw forbidden();
+    if (!"PENDING".equals(doc.state())) throw new Problem(
+      HttpStatus.CONFLICT,
+      "state",
+      "not_pending"
+    );
+    if (!products.activeForRequest(doc.sku())) throw unavailable();
+    if (requests.approve(number) != 1) throw new Problem(
+      HttpStatus.CONFLICT,
+      "state",
+      "not_pending"
+    );
+    var approved = requests.lock(number);
+    log(approved, actor, doc.state());
+    return approved;
+  }
+
+  private Problem forbidden() {
+    return new Problem(HttpStatus.FORBIDDEN, "actor", "forbidden");
+  }
+
   @Transactional
   public Result submit(String login, Submission input) {
     var user = member(login);

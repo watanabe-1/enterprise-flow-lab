@@ -20,6 +20,39 @@ import tools.jackson.databind.json.JsonMapper;
 @EnabledIfEnvironmentVariable(named = "CATALOG_WRITE_TESTS", matches = "true")
 class RequestApiTest {
 
+  @Test
+  void permissionsAndApprovalRace() throws Exception {
+    var initial = send("purchasing", "", body(key, 2));
+    String no = number(initial);
+    String path = "/" + no + "/approve";
+    assertThat(send("warehouse", "", null).statusCode()).isEqualTo(403);
+    assertThat(send("purchasing", path, "").statusCode()).isEqualTo(403);
+    assertThat(send("west", path, "").statusCode()).isEqualTo(403);
+    assertThat(send("west", "", null).body()).doesNotContain(sku);
+    assertThat(send("admin", path, "").statusCode()).isEqualTo(403);
+    assertThat(send("approver", "", null).body()).contains(sku);
+    assertThat(events()).containsExactly("PENDING");
+    Callable<HttpResponse<String>> approve = () -> send("approver", path, "");
+    var responses = pair(approve, approve);
+    assertThat(responses).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(200, 409);
+    assertThat(approve.call().statusCode()).isEqualTo(409);
+    assertThat(events()).containsExactly("PENDING", "APPROVED");
+    assertThat(send("purchasing", "", body(key, 2)).body()).contains(no, "APPROVED");
+    assertThat(events()).hasSize(2);
+  }
+
+  @Test
+  void cannotApproveOwnOrReadAnotherApplicantsReplay() throws Exception {
+    String mine = number(send("approver", "", body(key, 8)));
+    assertThat(send("approver", "/" + mine + "/approve", "").statusCode()).isEqualTo(403);
+    assertThat(send("purchasing", "", null).body()).doesNotContain(sku);
+    var unrelated = send("purchasing", "", body(key, 1));
+    assertThat(unrelated.statusCode()).isEqualTo(201);
+    assertThat(number(unrelated)).isNotEqualTo(mine);
+    assertThat(json.readTree(unrelated.body()).get("quantity").asInt()).isEqualTo(1);
+    assertThat(events()).containsExactly("PENDING", "PENDING");
+  }
+
   @LocalServerPort
   int port;
 

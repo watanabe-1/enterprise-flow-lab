@@ -22,6 +22,16 @@ class RequestController {
     return user.getToken().getClaimAsString("preferred_username");
   }
 
+  @GetMapping
+  RequestService.Inbox list(JwtAuthenticationToken user) {
+    return service.list(login(user));
+  }
+
+  @PostMapping("/{number}/approve")
+  RequestMapper.Document approve(JwtAuthenticationToken user, @PathVariable String number) {
+    return service.approve(login(user), number);
+  }
+
   @PostMapping
   ResponseEntity<RequestMapper.Document> submit(
     JwtAuthenticationToken user,

@@ -24,6 +24,19 @@ interface RequestMapper {
 
   String COLUMNS = "number,applicant,organization,sku,quantity,state,submitted_at";
 
+  @Select(
+    "SELECT " +
+      COLUMNS +
+      " FROM purchase_request WHERE applicant=#{login} OR (#{approver} AND organization=#{organization}) ORDER BY submitted_at DESC, number"
+  )
+  java.util.List<Document> visible(Member actor);
+
+  @Select("SELECT " + COLUMNS + " FROM purchase_request WHERE number=#{number} FOR UPDATE")
+  Document lock(String number);
+
+  @Update("UPDATE purchase_request SET state='APPROVED' WHERE number=#{number} AND state='PENDING'")
+  int approve(String number);
+
   // A second lookup must see a commit made while waiting for the product row.
   @Options(flushCache = Options.FlushCachePolicy.TRUE)
   @Select(
