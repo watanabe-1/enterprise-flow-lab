@@ -269,6 +269,7 @@ class LogisticsService {
       prior = null;
     Line line;
     Delta delta = NONE;
+    boolean moved = false;
     switch (c.action()) {
       case "ORDER" -> {
         valid(has(c.partner()) && has(c.ref()) && c.quantity() == null && c.sku() == null);
@@ -312,10 +313,45 @@ class LogisticsService {
         if (state.equals("REJECTED")) delta = new Delta(-qty, qty, 0, 0);
         transition(gr, state, 0);
       }
+      case "SALE" -> {
+        valid(c.ref() == null && has(c.partner()) && has(c.sku()));
+        location(c);
+        check(products.activeForRequest(c.sku()));
+        partners.requireActive(c.partner(), "CUSTOMER", date);
+        line = new Line(c.sku(), c.warehouse(), c.bin(), serial(c), count(c), c.partner());
+        validateUnit(line, products.serialized(c.sku()));
+        state = "NEW";
+        number = create("SALE", "SO-", null, login, line, state, null);
+      }
+      case "RESERVE", "CANCEL" -> {
+        var sale = lock(c, "SALE");
+        number = sale.number();
+        prior = sale.state();
+        line = sale.line();
+        int qty = line.quantity();
+        boolean pending = prior.equals("NEW") || prior.equals("HOLD");
+        if (c.action().equals("RESERVE")) {
+          check(pending && products.activeForRequest(line.sku()));
+          delta = new Delta(0, 0, -qty, qty);
+          if (move(line, delta)) {
+            moved = true;
+            state = "RESERVED";
+          } else {
+            check(!prior.equals("HOLD"));
+            delta = NONE;
+            state = "HOLD";
+          }
+        } else {
+          check(pending || Set.of("RESERVED", "PICKED", "PACKED").contains(prior));
+          if (!pending) delta = new Delta(0, 0, qty, -qty);
+          state = "CANCELLED";
+        }
+        transition(sale, state, 0);
+      }
       // NEXT
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
-    check(move(line, delta));
+    if (!moved) check(move(line, delta));
     db.update(
       """
       INSERT INTO logistics_event(actor,action,request_key,payload,number,source,previous_state,current_state,business_date,occurred_at,

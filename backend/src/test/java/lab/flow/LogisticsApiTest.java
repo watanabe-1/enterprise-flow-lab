@@ -263,4 +263,89 @@ class LogisticsApiTest {
       cleanup();
     }
   }
+
+  String sale(int qty, String serial, String wh, String bin) throws Exception {
+    return post(
+      "sales",
+      operation(
+        "SALE",
+        null,
+        "warehouse",
+        wh,
+        "bin",
+        bin,
+        "sku",
+        id,
+        "partner",
+        "HOKA",
+        "quantity",
+        qty,
+        "serial",
+        serial
+      ),
+      200
+    );
+  }
+
+  String sale(int qty) throws Exception {
+    return sale(qty, "", "E01", "A-01");
+  }
+
+  String reserve(String no) throws Exception {
+    return json
+      .readTree(call("sales", "logistics", operation("RESERVE", no), 200))
+      .get("state")
+      .asString();
+  }
+
+  @Test
+  void lastUnitAndCancellation() throws Exception {
+    product(false);
+    try {
+      String gr = receive(order(1), 1);
+      String a = sale(1),
+        b = sale(1);
+      assertThat(reserve(a)).isEqualTo("HOLD");
+      store(gr);
+      assertThat(reserve(sale(1, "", "W01", "B-01"))).isEqualTo("HOLD");
+      post("warehouse", operation("RESERVE", a), 403);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var left = pool.submit(() -> {
+          barrier.await();
+          return reserve(a);
+        });
+        var right = pool.submit(() -> {
+          barrier.await();
+          return reserve(b);
+        });
+        String result = left.get();
+        assertThat(List.of(result, right.get())).containsExactlyInAnyOrder("RESERVED", "HOLD");
+        balance(0, 0, 0, 1);
+        String winner = result.equals("RESERVED") ? a : b;
+        var cancel = operation("CANCEL", winner);
+        post("sales", cancel, 200);
+        post("sales", cancel, 200);
+        post("sales", operation("CANCEL", winner), 409);
+        balance(0, 0, 1, 0);
+      }
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void isolatedStockCannotBeReserved() throws Exception {
+    product(false);
+    try {
+      var po = order(3);
+      store(receive(po, 1));
+      var bad = receive(po, 2);
+      post("warehouse", operation("REJECT", bad), 200);
+      assertThat(reserve(sale(2))).isEqualTo("HOLD");
+      balance(0, 2, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
 }

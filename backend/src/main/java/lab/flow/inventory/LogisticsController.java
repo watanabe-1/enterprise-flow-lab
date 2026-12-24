@@ -36,6 +36,8 @@ class LogisticsController {
     LogisticsService.valid(cmd.action() != null);
     String required = switch (cmd.action()) {
       case "ORDER" -> "purchasing";
+      case "SALE", "RESERVE", "CANCEL" -> "sales";
+      case "REJECT" -> "warehouse";
       case "RECEIVE", "ACCEPT", "STORE" -> "warehouse";
       default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     };
