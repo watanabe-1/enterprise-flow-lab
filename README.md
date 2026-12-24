@@ -39,6 +39,8 @@ node scripts/smoke.mjs
 
 [用語集](docs/business/glossary.md)・[文書とAIレビューのひな形](docs/development/writing.md)・[Phase 0検証記録](docs/requirements/phase-0-review.md)・[Phase 1検証記録と次の課題](docs/requirements/phase-1-review.md)
 
+次の実習は[Phase 1.5の目標と完了条件](docs/requirements/phase-1-5-goal.md)。採番・承認・伝票履歴を扱う。文末の[Goal設定用テキスト](docs/requirements/phase-1-5-goal.md#codexのgoal設定用)を利用できる。
+
 ## リポジトリ
 
 |場所|内容|
