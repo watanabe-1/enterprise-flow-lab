@@ -1,0 +1,600 @@
+package lab.flow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.*;
+import java.util.*;
+import lab.flow.catalog.TestIdentity;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@EnabledIfEnvironmentVariable(named = "CATALOG_WRITE_TESTS", matches = "true")
+class LogisticsApiTest {
+
+  @LocalServerPort
+  int port;
+
+  @Autowired
+  JdbcTemplate db;
+
+  @Autowired
+  JsonMapper json;
+
+  String id = "T" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+  String call(String role, String path, Object input, int expected) throws Exception {
+    try (var client = HttpClient.newHttpClient()) {
+      var req = HttpRequest.newBuilder(
+        URI.create("http://localhost:" + port + "/api/" + path)
+      ).timeout(java.time.Duration.ofSeconds(20));
+      if (role != null) req.header("Authorization", TestIdentity.bearer(role));
+      if (input != null) req
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(input)));
+      var result = client.send(req.build(), HttpResponse.BodyHandlers.ofString());
+      assertThat(result.statusCode()).as("%s %s", role, path).isEqualTo(expected);
+      return result.body();
+    }
+  }
+
+  @Test
+  void independentRoles() throws Exception {
+    var partner = new HashMap<String, Object>(
+      Map.of(
+        "id",
+        id,
+        "name",
+        "検証法人",
+        "role",
+        "SUPPLIER",
+        "start",
+        "2020-01-01",
+        "end",
+        "2099-12-31",
+        "stopped",
+        false
+      )
+    );
+    call(null, "partners", null, 401);
+    call("sales", "partners", partner, 403);
+    call("admin", "partners", partner, 200);
+    try {
+      partner.put("role", "CUSTOMER");
+      call("admin", "partners", partner, 200);
+      partner.put("role", "SUPPLIER");
+      partner.put("stopped", true);
+      call("admin", "partners", partner, 200);
+      assertThat(call("purchasing", "partners?role=SUPPLIER", null, 200))
+        .contains("葉月機材")
+        .doesNotContain(id, "帆丘設計");
+      assertThat(call("sales", "partners?role=CUSTOMER", null, 200))
+        .contains(id, "帆丘設計")
+        .doesNotContain("葉月機材");
+      partner.put("stopped", false);
+      partner.put("end", "2021-01-01");
+      call("admin", "partners", partner, 200);
+      assertThat(call("purchasing", "partners?role=SUPPLIER", null, 200)).doesNotContain(id);
+      partner.put("start", "2100-01-01");
+      call("admin", "partners", partner, 400);
+    } finally {
+      db.update("DELETE FROM partner_role WHERE partner_id=?", id);
+      db.update("DELETE FROM partner WHERE id=?", id);
+    }
+  }
+
+  @Test
+  void binsAreUniqueWithinWarehouse() throws Exception {
+    var east = Map.of("warehouse", "E01", "bin", id);
+    var west = Map.of("warehouse", "W01", "bin", id);
+    call("warehouse", "shelves", east, 403);
+    call("admin", "shelves", east, 200);
+    try {
+      call("admin", "shelves", east, 409);
+      call("admin", "shelves", west, 200);
+      call("admin", "shelves", Map.of("warehouse", "UNKNOWN", "bin", id), 409);
+      assertThat(call("warehouse", "shelves", null, 200)).contains("A-01", "B-01", id);
+    } finally {
+      db.update("DELETE FROM shelf WHERE bin=?", id);
+    }
+  }
+
+  String post(String role, Map<String, Object> body, int status) throws Exception {
+    String result = call(role, "logistics", body, status);
+    return status == 200 ? json.readTree(result).get("number").asString() : "";
+  }
+
+  Map<String, Object> operation(String action, String ref, Object... args) {
+    Map<String, Object> data = new HashMap<>();
+    data.put("action", action);
+    data.put("key", UUID.randomUUID().toString());
+    if (ref != null) data.put("ref", ref);
+    for (int i = 0; i < args.length; i += 2) data.put((String) args[i], args[i + 1]);
+    return data;
+  }
+
+  String request(int count) throws Exception {
+    var input = Map.of("requestKey", UUID.randomUUID().toString(), "sku", id, "quantity", count);
+    return json
+      .readTree(call("purchasing", "purchase-requests", input, 201))
+      .get("number")
+      .asString();
+  }
+
+  String order(int count) throws Exception {
+    String no = request(count);
+    var data = operation("ORDER", no, "partner", "HAZUKI", "warehouse", "E01", "bin", "A-01");
+    post("purchasing", data, 409);
+    call("approver", "purchase-requests/" + no + "/approve", Map.of(), 200);
+    post("approver", data, 403);
+    post(
+      "purchasing",
+      operation("ORDER", no, "partner", "HOKA", "warehouse", "E01", "bin", "A-01"),
+      409
+    );
+    String number = post("purchasing", data, 200);
+    assertThat(post("purchasing", data, 200)).isEqualTo(number);
+    data.put("key", UUID.randomUUID().toString());
+    post("purchasing", data, 409);
+    return number;
+  }
+
+  void product(boolean serial) {
+    db.update("INSERT INTO product(sku,name,serialized) VALUES(?,?,?)", id, "試験商品", serial);
+  }
+
+  void cleanup() {
+    db.update("DELETE FROM logistics_event WHERE sku=?", id);
+    db.update("DELETE FROM logistics_doc WHERE sku=?", id);
+    db.update("DELETE FROM inventory_balance WHERE sku=?", id);
+    db.update("DELETE FROM purchase_event WHERE sku=?", id);
+    db.update("DELETE FROM purchase_request WHERE sku=?", id);
+    db.update("DELETE FROM product WHERE sku=?", id);
+  }
+
+  void balance(long waiting, long isolated, long available, long reserved) {
+    String columns =
+      "coalesce(sum(waiting),0),coalesce(sum(isolated),0),coalesce(sum(available),0),coalesce(sum(reserved),0)";
+    for (String table : List.of("inventory_balance", "logistics_event")) {
+      var row = db.queryForObject(
+        "SELECT " + columns + " FROM " + table + " WHERE sku=? AND warehouse='E01' AND bin='A-01'",
+        (rs, i) -> List.of(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)),
+        id
+      );
+      assertThat(row).containsExactly(waiting, isolated, available, reserved);
+    }
+  }
+
+  String receive(String po, int n) throws Exception {
+    var input = operation("RECEIVE", po, "quantity", n);
+    var gr = post("warehouse", input, 200);
+    assertThat(gr).startsWith("GR-");
+    assertThat(post("warehouse", input, 200)).isEqualTo(gr);
+    input.put("quantity", n + 1);
+    post("warehouse", input, 409);
+    return gr;
+  }
+
+  void store(String gr) throws Exception {
+    post("warehouse", operation("ACCEPT", gr), 200);
+    post("warehouse", operation("ACCEPT", gr), 409);
+    post("warehouse", operation("STORE", gr), 200);
+    post("warehouse", operation("STORE", gr), 409);
+  }
+
+  @Test
+  void splitReceipts() throws Exception {
+    product(false);
+    try {
+      String po = order(10);
+      balance(0, 0, 0, 0);
+      post("sales", operation("RECEIVE", po, "quantity", 6), 403);
+      String first = receive(po, 6);
+      balance(6, 0, 0, 0);
+      post("warehouse", operation("RECEIVE", po, "quantity", 5), 409);
+      store(first);
+      balance(0, 0, 6, 0);
+      String last = receive(po, 4);
+      assertThat(last).isNotEqualTo(first);
+      balance(4, 0, 6, 0);
+      store(last);
+      balance(0, 0, 10, 0);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 409);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void sameSerialCannotEnterTwice() throws Exception {
+    product(true);
+    try {
+      var po = order(2);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 400);
+      var first = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-1"), 200);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-1"), 409);
+      balance(1, 0, 0, 0);
+      store(first);
+      post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "A-2"), 200);
+      balance(1, 0, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void ledgerFailureUndoesReceipt() throws Exception {
+    product(false);
+    try {
+      var po = order(1);
+      var input = operation("RECEIVE", po, "quantity", 1);
+      String constraint = "fail_" + id;
+      // Both identifiers and the test SKU use only generated ASCII letters and digits.
+      db.execute(
+        "ALTER TABLE logistics_event ADD CONSTRAINT " +
+          constraint +
+          " CHECK (action <> 'RECEIVE' OR sku <> '" +
+          id +
+          "')"
+      );
+      try {
+        String error = call("warehouse", "logistics", input, 500);
+        assertThat(error).doesNotContain(id, "INSERT", input.get("key").toString());
+        balance(0, 0, 0, 0);
+        assertThat(
+          db.queryForObject("SELECT processed FROM logistics_doc WHERE number=?", Integer.class, po)
+        ).isZero();
+        assertThat(
+          db.queryForObject("SELECT count(*) FROM logistics_doc WHERE sku=?", Integer.class, id)
+        ).isOne();
+      } finally {
+        db.execute("ALTER TABLE logistics_event DROP CONSTRAINT " + constraint);
+      }
+      String gr = post("warehouse", input, 200);
+      assertThat(gr).startsWith("GR-");
+      balance(1, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  String sale(int qty, String serial, String wh, String bin) throws Exception {
+    return post(
+      "sales",
+      operation(
+        "SALE",
+        null,
+        "warehouse",
+        wh,
+        "bin",
+        bin,
+        "sku",
+        id,
+        "partner",
+        "HOKA",
+        "quantity",
+        qty,
+        "serial",
+        serial
+      ),
+      200
+    );
+  }
+
+  String sale(int qty) throws Exception {
+    return sale(qty, "", "E01", "A-01");
+  }
+
+  String reserve(String no) throws Exception {
+    return json
+      .readTree(call("sales", "logistics", operation("RESERVE", no), 200))
+      .get("state")
+      .asString();
+  }
+
+  @Test
+  void lastUnitAndCancellation() throws Exception {
+    product(false);
+    try {
+      String gr = receive(order(1), 1);
+      String a = sale(1),
+        b = sale(1);
+      String waiting = sale(1);
+      assertThat(reserve(waiting)).isEqualTo("HOLD");
+      post("sales", operation("RESERVE", waiting), 409);
+      store(gr);
+      assertThat(reserve(sale(1, "", "W01", "B-01"))).isEqualTo("HOLD");
+      post("warehouse", operation("RESERVE", a), 403);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var left = pool.submit(() -> {
+          barrier.await();
+          return reserve(a);
+        });
+        var right = pool.submit(() -> {
+          barrier.await();
+          return reserve(b);
+        });
+        String result = left.get();
+        assertThat(List.of(result, right.get())).containsExactlyInAnyOrder("RESERVED", "HOLD");
+        balance(0, 0, 0, 1);
+        String winner = result.equals("RESERVED") ? a : b;
+        var cancel = operation("CANCEL", winner);
+        post("sales", cancel, 200);
+        post("sales", cancel, 200);
+        post("sales", operation("CANCEL", winner), 409);
+        balance(0, 0, 1, 0);
+      }
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void isolatedStockCannotBeReserved() throws Exception {
+    product(false);
+    try {
+      var po = order(3);
+      store(receive(po, 1));
+      var bad = receive(po, 2);
+      post("warehouse", operation("REJECT", bad), 200);
+      assertThat(reserve(sale(2))).isEqualTo("HOLD");
+      balance(0, 2, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  String ship(String so) throws Exception {
+    post("warehouse", operation("SHIP", so), 409);
+    post("warehouse", operation("PICK", so), 200);
+    post("warehouse", operation("PACK", so), 200);
+    var command = operation("SHIP", so);
+    String gi = post("warehouse", command, 200);
+    assertThat(post("warehouse", command, 200)).isEqualTo(gi);
+    post("warehouse", operation("SHIP", so), 409);
+    post("sales", operation("CANCEL", so), 409);
+    return gi;
+  }
+
+  Map<String, Object> refund(String gi, int qty, String serial) {
+    return operation("RETURN", gi, "sku", id, "partner", "HOKA", "quantity", qty, "serial", serial);
+  }
+
+  @Test
+  void bulkJourney() throws Exception {
+    product(false);
+    try {
+      var po = order(10);
+      store(receive(po, 6));
+      store(receive(po, 4));
+      String so = sale(9);
+      assertThat(reserve(so)).isEqualTo("RESERVED");
+      balance(0, 0, 1, 9);
+      var gi = ship(so);
+      balance(0, 0, 1, 0);
+      String last = sale(1);
+      reserve(last);
+      ship(last);
+      balance(0, 0, 0, 0);
+      post("warehouse", refund(gi, 10, ""), 409);
+      String rt = post("warehouse", refund(gi, 3, ""), 200);
+      balance(0, 3, 0, 0);
+      post("warehouse", operation("RELEASE", rt), 200);
+      post("warehouse", operation("RELEASE", rt), 409);
+      balance(0, 0, 3, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void traceUnitThroughReturn() throws Exception {
+    product(true);
+    try {
+      String po = order(2);
+      String gr = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-1"), 200);
+      var so = sale(1, "S-1", "E01", "A-01");
+      assertThat(reserve(so)).isEqualTo("HOLD");
+      store(gr);
+      String bad = post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-2"), 200);
+      post("warehouse", operation("REJECT", bad), 200);
+      assertThat(reserve(sale(1, "S-2", "E01", "A-01"))).isEqualTo("HOLD");
+      reserve(so);
+      String gi = ship(so);
+      post("warehouse", refund(gi, 1, "S-2"), 409);
+      String rt = post("warehouse", refund(gi, 1, "S-1"), 200);
+      post("warehouse", refund(gi, 1, "S-1"), 409);
+      balance(0, 2, 0, 0);
+      post("warehouse", operation("RELEASE", rt), 200);
+      balance(0, 1, 1, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  void retire() {
+    db.update("UPDATE product SET retired=true,version=version+1 WHERE sku=?", id);
+  }
+
+  @Test
+  void clearRetiredStockWithApproval() throws Exception {
+    product(false);
+    try {
+      store(receive(order(2), 2));
+      retire();
+      call(
+        "purchasing",
+        "purchase-requests",
+        Map.of("requestKey", UUID.randomUUID().toString(), "sku", id, "quantity", 1),
+        409
+      );
+      var cmd = operation(
+        "ADJUST",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        -2,
+        "reason",
+        "廃止整理"
+      );
+      post("sales", cmd, 403);
+      var no = post("warehouse", cmd, 200);
+      balance(0, 0, 2, 0);
+      var approve = operation("AUTHORIZE", no);
+      post("warehouse", approve, 403);
+      post("admin", approve, 200);
+      post("admin", approve, 200);
+      post("admin", operation("AUTHORIZE", no), 409);
+      balance(0, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void finishConfirmedRemainder() throws Exception {
+    product(false);
+    try {
+      var po = order(10);
+      store(receive(po, 6));
+      retire();
+      store(receive(po, 4));
+      post("warehouse", operation("RECEIVE", po, "quantity", 1), 409);
+      post(
+        "sales",
+        operation(
+          "SALE",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "partner",
+          "HOKA",
+          "quantity",
+          1
+        ),
+        409
+      );
+      balance(0, 0, 10, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void retiredReturnNeedsOriginalShipment() throws Exception {
+    product(false);
+    try {
+      store(receive(order(1), 1));
+      String so = sale(1);
+      reserve(so);
+      String gi = ship(so);
+      retire();
+      var wrong = refund(gi, 1, "");
+      wrong.put("sku", "AC-001");
+      post("warehouse", wrong, 409);
+      wrong = refund(gi, 1, "");
+      wrong.put("partner", "HAZUKI");
+      post("warehouse", wrong, 409);
+      String rt = post("warehouse", refund(gi, 1, ""), 200);
+      post("warehouse", operation("RELEASE", rt), 409);
+      balance(0, 1, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void stoppedSupplierAndVisibility() throws Exception {
+    product(false);
+    var supplier = new HashMap<String, Object>(
+      Map.of(
+        "id",
+        id,
+        "name",
+        "移行試験用",
+        "role",
+        "SUPPLIER",
+        "start",
+        "2020-01-01",
+        "end",
+        "2099-12-31",
+        "stopped",
+        false
+      )
+    );
+    try {
+      call("admin", "partners", supplier, 200);
+      String no = request(1);
+      call("approver", "purchase-requests/" + no + "/approve", Map.of(), 200);
+      var order = operation("ORDER", no, "partner", id, "warehouse", "E01", "bin", "A-01");
+      post("purchasing", order, 200);
+      supplier.put("stopped", true);
+      call("admin", "partners", supplier, 200);
+      assertThat(post("purchasing", order, 200)).isEqualTo(no);
+      String next = request(1);
+      call("approver", "purchase-requests/" + next + "/approve", Map.of(), 200);
+      post(
+        "purchasing",
+        operation("ORDER", next, "partner", id, "warehouse", "E01", "bin", "A-01"),
+        409
+      );
+      assertThat(call("purchasing", "logistics", null, 200))
+        .contains(id)
+        .doesNotContain(order.get("key").toString(), "payload");
+      for (String role : List.of("approver", "west", "sales", "admin"))
+        assertThat(call(role, "logistics", null, 200)).doesNotContain(id);
+      call("accounting", "logistics", null, 403);
+      store(receive(no, 1));
+      balance(0, 0, 1, 0);
+    } finally {
+      cleanup();
+      db.update("DELETE FROM partner_role WHERE partner_id=?", id);
+      db.update("DELETE FROM partner WHERE id=?", id);
+    }
+  }
+
+  @Test
+  void concurrentReceiptReplay() throws Exception {
+    product(false);
+    try {
+      String po = order(1);
+      var data = operation("RECEIVE", po, "quantity", 1);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      java.util.concurrent.Callable<String> task = () -> {
+        barrier.await();
+        return post("warehouse", data, 200);
+      };
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var a = pool.submit(task);
+        var b = pool.submit(task);
+        assertThat(a.get()).isEqualTo(b.get());
+      }
+      balance(1, 0, 0, 0);
+      assertThat(
+        db.queryForObject(
+          "SELECT count(*) FROM logistics_event WHERE sku=? AND action='RECEIVE'",
+          Integer.class,
+          id
+        )
+      ).isOne();
+    } finally {
+      cleanup();
+    }
+  }
+}

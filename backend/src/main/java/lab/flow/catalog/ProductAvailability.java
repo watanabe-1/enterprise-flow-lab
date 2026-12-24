@@ -17,4 +17,13 @@ public class ProductAvailability {
   public boolean activeForRequest(String sku) {
     return Boolean.TRUE.equals(products.activeForRequest(sku));
   }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean serialized(String sku) {
+    return products.find(sku).serialized();
+  }
+
+  public boolean known(String sku) {
+    return products.find(sku) != null;
+  }
 }

@@ -29,11 +29,19 @@ class CatalogSecurity {
           .permitAll()
           .requestMatchers("/health")
           .permitAll()
+          .requestMatchers("/api/logistics")
+          .hasAnyRole("purchasing", "warehouse", "sales", "admin")
           .requestMatchers("/api/purchase-requests", "/api/purchase-requests/**")
           .hasRole("purchasing")
-          .requestMatchers(HttpMethod.GET, "/api/products", "/api/me")
+          .requestMatchers(
+            HttpMethod.GET,
+            "/api/products",
+            "/api/me",
+            "/api/partners",
+            "/api/shelves"
+          )
           .hasAnyRole("purchasing", "warehouse", "sales", "accounting", "admin")
-          .requestMatchers("/api/products", "/api/products/**")
+          .requestMatchers("/api/products", "/api/products/**", "/api/partners", "/api/shelves")
           .hasRole("admin")
           .anyRequest()
           .denyAll()

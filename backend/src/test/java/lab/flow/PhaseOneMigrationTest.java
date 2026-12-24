@@ -52,12 +52,43 @@ class PhaseOneMigrationTest {
       var history = db.queryForList(events, String.class);
       assertThat(products).hasSize(6);
       assertThat(history).hasSize(1);
+      var purchasing = Flyway.configure().dataSource(source).schemas(schema).target("5").load();
+      assertThat(purchasing.migrate().migrationsExecuted).isEqualTo(2);
+      String request = schema + ".purchase_request";
+      String event = schema + ".purchase_event";
+      for (String state : java.util.List.of("PENDING", "APPROVED")) {
+        String number = db.queryForObject(
+          "INSERT INTO " +
+            request +
+            " (applicant, organization, request_key, sku, quantity, state)" +
+            " VALUES ('purchasing','EAST',?,'AC-001',10,?) RETURNING number",
+          String.class,
+          UUID.randomUUID(),
+          state
+        );
+        String insert =
+          "INSERT INTO " +
+          event +
+          " (number,sku,actor,organization,previous_state,current_state)" +
+          " VALUES (?,'AC-001',?,'EAST',?,?)";
+        db.update(insert, number, "purchasing", null, "PENDING");
+        if ("APPROVED".equals(state)) db.update(insert, number, "approver", "PENDING", "APPROVED");
+      }
+      String requests = "SELECT to_jsonb(r)::text FROM " + request + " r ORDER BY number";
+      String actions = "SELECT to_jsonb(e)::text FROM " + event + " e ORDER BY id";
+      var documents = db.queryForList(requests, String.class);
+      var transitions = db.queryForList(actions, String.class);
+      assertThat(documents).hasSize(2);
+      assertThat(transitions).hasSize(3);
+
       var latest = Flyway.configure().dataSource(source).schemas(schema).load();
       latest.migrate();
       latest.validate();
       assertThat(latest.migrate().migrationsExecuted).isZero();
       assertThat(db.queryForList(rows, String.class)).isEqualTo(products);
       assertThat(db.queryForList(events, String.class)).isEqualTo(history);
+      assertThat(db.queryForList(requests, String.class)).isEqualTo(documents);
+      assertThat(db.queryForList(actions, String.class)).isEqualTo(transitions);
     } finally {
       db.execute("DROP SCHEMA " + schema + " CASCADE");
     }

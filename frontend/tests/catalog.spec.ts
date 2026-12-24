@@ -41,12 +41,17 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
 async function exercisePurchase(browser: Browser, sku: string) {
   async function open(login: string, password: string) {
     const page = await browser.newPage();
+    page.setDefaultTimeout(15000);
     await page.goto("http://frontend:3000");
     await page.getByRole("link", { name: "ログイン" }).click();
     await page.locator("#username").fill(login);
     await page.locator("#password").fill(password);
     await page.locator("#kc-login").click();
-    await page.getByRole("link", { name: "発注申請" }).click();
+    await page
+      .getByRole("link", {
+        name: ["warehouse", "sales"].includes(login) ? "入出庫と在庫" : "発注申請",
+      })
+      .click();
     return page;
   }
   const applicant = await open("purchasing", process.env.LOGIN_PURCHASING!);
@@ -62,7 +67,7 @@ async function exercisePurchase(browser: Browser, sku: string) {
   );
   expect(stale).toBe(403);
   await applicant.getByRole("combobox").selectOption(sku);
-  await applicant.getByRole("spinbutton").fill("2");
+  await applicant.getByRole("spinbutton").fill("10");
   await applicant.route(
     "**/requests/operations",
     async (route) => {
@@ -93,14 +98,120 @@ async function exercisePurchase(browser: Browser, sku: string) {
   await approver.close();
   await applicant.reload();
   await expect(row).toContainText("承認済み");
+  await applicant.goto("http://frontend:3000/logistics");
+  await applicant.getByLabel("申請番号").selectOption(number);
+  await applicant.getByRole("button", { name: "発注確定" }).click();
+  await expect(applicant.getByRole("status")).toContainText("発注済み");
   await applicant.close();
+  const warehouse = await open("warehouse", process.env.LOGIN_WAREHOUSE!);
+  const sales = await open("sales", process.env.LOGIN_SALES!);
+  const denied = await sales.evaluate(
+    async (ref) =>
+      (
+        await fetch("/logistics/operations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login: "sales",
+            path: "logistics",
+            input: {
+              action: "RECEIVE",
+              ref,
+              quantity: 1,
+              key: "10000000-0000-4000-8000-000000000000",
+            },
+          }),
+        })
+      ).status,
+    number,
+  );
+  expect(denied).toBe(403);
+  const doc = (page: typeof sales, no: string) =>
+    page.getByRole("article", { name: no, exact: true });
+  const receipt = async (qty: number) => {
+    const po = doc(warehouse, number);
+    await po.getByLabel("数量").fill(String(qty));
+    await po.getByRole("button", { name: "入荷" }).click();
+    if (qty === 6) {
+      await expect(warehouse.getByRole("main").getByRole("alert")).toContainText("通信結果");
+      await warehouse.reload();
+      await expect(po).toContainText("未入荷 10");
+      await expect(stock).toHaveCount(0);
+      await warehouse.getByRole("button", { name: "同じ依頼を再送" }).click();
+    }
+    await expect(warehouse.getByRole("status")).toContainText("未検収");
+    const no = (await warehouse.getByRole("status").innerText()).split("　")[0];
+    const gr = doc(warehouse, no);
+    await gr.getByRole("button", { name: "検収合格" }).click();
+    await gr.getByRole("button", { name: "格納" }).click();
+    await expect(gr).toContainText("格納済み");
+  };
+  const stock = warehouse
+    .getByRole("table", { name: "在庫残高" })
+    .getByRole("row")
+    .filter({ hasText: sku });
+  const check = async (physical: number, held: number, free: number) => {
+    await expect(stock.getByRole("cell")).toHaveText([
+      "E01 / A-01",
+      sku,
+      String(physical),
+      "0",
+      "0",
+      String(held),
+      String(free),
+    ]);
+  };
+  await receipt(6);
+  await check(6, 0, 6);
+  await receipt(4);
+  await check(10, 0, 10);
+  const sell = async (qty: number) => {
+    await sales.locator('select[name="sku"]').selectOption(sku);
+    await sales.locator('input[name="quantity"]').fill(String(qty));
+    await sales.getByRole("button", { name: "受注登録" }).click();
+    await expect(sales.getByRole("status")).toContainText("受注済み");
+    const no = (await sales.getByRole("status").innerText()).split("　")[0];
+    await expect(doc(sales, no)).toContainText("受注済み");
+    return no;
+  };
+  const first = await sell(9);
+  await doc(sales, first).getByRole("button", { name: "引当" }).click();
+  await expect(doc(sales, first)).toContainText("引当済み");
+  const ship = async (no: string) => {
+    await warehouse.reload();
+    const order = doc(warehouse, no);
+    await order.getByRole("button", { name: "ピッキング" }).click();
+    await order.getByRole("button", { name: "梱包" }).click();
+    warehouse.once("dialog", (dialog) => dialog.accept());
+    await order.getByRole("button", { name: "出荷確定" }).click();
+    await expect(order).toContainText("出荷済み");
+  };
+  await ship(first);
+  await check(1, 0, 1);
+  const a = await sell(1),
+    b = await sell(1);
+  const other = await open("sales", process.env.LOGIN_SALES!);
+  await Promise.all([
+    doc(sales, a).getByRole("button", { name: "引当" }).click(),
+    doc(other, b).getByRole("button", { name: "引当" }).click(),
+  ]);
+  await expect(doc(sales, a)).toContainText(/引当済み|在庫不足/);
+  await expect(doc(other, b)).toContainText(/引当済み|在庫不足/);
+  const won = (await doc(sales, a).innerText()).includes("引当済み");
+  await expect(doc(other, b)).toContainText(won ? "在庫不足" : "引当済み");
+  await warehouse.reload();
+  await check(1, 1, 0);
+  await ship(won ? a : b);
+  await check(0, 0, 0);
+  await expect(warehouse.getByRole("table", { name: "操作履歴" })).toContainText("出荷確定");
+  await Promise.all([warehouse.close(), sales.close(), other.close()]);
 }
 
 test("商品を登録・変更し、申請の再送・別人承認・履歴確認後に廃止する", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   const sku = process.env.E2E_SKU!;
   expect(sku).toMatch(/^E2E-[A-F0-9]{20}$/);
   await page.goto("http://frontend:3000");

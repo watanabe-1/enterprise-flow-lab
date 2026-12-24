@@ -4,6 +4,8 @@
 
 ### 追加
 
+- [Phase 2の入出庫](docs/development/logistics.md)を追加。取引先 #25、棚番 #26、分納 #37、引当 #38、出荷・返品 #39、廃止品の残処理 #33 を対象にFlyway V6〜V8を追加。
+
 - [実装PR #35](https://github.com/watanabe-1/enterprise-flow-lab/pull/35)（#22、#23、#24）で[発注申請](docs/development/requests.md)の再送、同一組織の別人による承認、伝票履歴と廃止時の制御を追加。既存環境は認証ファイル追加とコンテナ再作成が必要。Flyway V4・V5で購買テーブルと担当者を追加する。
 
 - [Phase 1](docs/requirements/phase-1-review.md)で商品検索・登録・名称変更・廃止、Keycloakの認証と権限分離、版による競合検出と監査を追加。V2・V3を自動適用する。旧環境は起動前に[SKUの事前確認](docs/adr/0008-product-create.md)と[認証情報の生成](docs/development/local.md#ログイン)を行う。商品APIの利用にはBearerトークンが必要。

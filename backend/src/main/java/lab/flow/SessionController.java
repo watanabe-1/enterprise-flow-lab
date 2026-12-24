@@ -17,6 +17,18 @@ class SessionController {
     return Map.of(
       "login",
       principal.getToken().getClaimAsString("preferred_username"),
+      "logistics",
+      principal
+        .getAuthorities()
+        .stream()
+        .anyMatch(a ->
+          java.util.Set.of(
+            "ROLE_purchasing",
+            "ROLE_sales",
+            "ROLE_admin",
+            "ROLE_warehouse"
+          ).contains(a.getAuthority())
+        ),
       "purchasing",
       principal
         .getAuthorities()

@@ -4,10 +4,12 @@ export default async function Catalog({
   token,
   admin = false,
   purchasing = false,
+  logistics = false,
 }: {
   token: string;
   admin?: boolean;
   purchasing?: boolean;
+  logistics?: boolean;
 }) {
   let products: Product[] | null = null;
   try {
@@ -29,6 +31,7 @@ export default async function Catalog({
       <header>
         <div>
           <strong>Enterprise Flow Lab</strong>
+          {logistics && <a href="/logistics">入出庫と在庫</a>}
           {purchasing && <a href="/requests">発注申請</a>}
           <span>青環デバイス商事</span>
           <form method="post" action="/auth/logout">

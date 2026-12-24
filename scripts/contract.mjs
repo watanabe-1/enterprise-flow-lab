@@ -43,3 +43,28 @@ assert.deepEqual(json(spec.components.responses.Invalid).example, {
   code: "invalid",
 });
 console.log("Verified catalog contract references, SKU boundaries and response examples");
+const logistics = YAML.parse(await Bun.file("docs/specifications/logistics.yaml").text());
+checkRefs(logistics);
+assert.equal(logistics.openapi, "3.1.1");
+const actions = logistics.components.schemas.Command.properties.action.enum;
+for (const name of [
+  "ORDER",
+  "RECEIVE",
+  "ACCEPT",
+  "REJECT",
+  "STORE",
+  "SALE",
+  "RESERVE",
+  "CANCEL",
+  "PICK",
+  "PACK",
+  "SHIP",
+  "RETURN",
+  "RELEASE",
+  "DEFECT",
+  "ADJUST",
+  "AUTHORIZE",
+])
+  assert.ok(actions.includes(name));
+assert.ok(!Object.hasOwn(logistics.components.schemas.Event.properties, "request_key"));
+console.log("Verified logistics references, operations and private fields");
