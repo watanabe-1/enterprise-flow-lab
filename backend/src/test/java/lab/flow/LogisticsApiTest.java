@@ -1209,4 +1209,101 @@ class LogisticsApiTest {
       cleanup();
     }
   }
+
+  @Test
+  void individualCosts() throws Exception {
+    product(true);
+    try {
+      for (int p : List.of(300, 700)) {
+        String po = pricedOrder(1, p);
+        store(post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-" + p), 200));
+      }
+      var so = pricedSale(1, 800, "S-700");
+      reserve(so);
+      var gi = ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(700);
+      post("warehouse", refund(gi, 1, "S-700"), 200);
+      assertThat(amount("RESTORE")).isEqualTo(700);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void roundedFinalIssue() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 3), 1));
+      store(receive(pricedOrder(1, 4), 1));
+      for (int expected : List.of(4, 7)) {
+        var so = pricedSale(1, 5, "");
+        reserve(so);
+        ship(so);
+        assertThat(amount("ISSUE")).isEqualTo(expected);
+      }
+      balance(0, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void countedValue() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      store(receive(pricedOrder(3, 200), 3));
+      String a = spot("A-01"),
+        b = spot(id);
+      recount(a, 2);
+      recount(b, 1);
+      var move = cause(a, "MISPLACED");
+      move.put("paired", b);
+      countAction("warehouse", move, 200);
+      countAction("admin", operation("APPROVE", a), 200);
+      assertThat(amount("GAIN") + amount("LOSS")).isZero();
+      var no = spot("A-01");
+      measure(no, "COUNT", 2);
+      var damage = cause(no, "DAMAGE");
+      damage.put("quantity", 1);
+      countAction("warehouse", damage, 200);
+      countAction("admin", operation("APPROVE", no), 200);
+      assertThat(amount("LOSS")).isZero();
+      no = spot(id);
+      recount(no, 0);
+      countAction("warehouse", cause(no, "LOSS"), 200);
+      assertThat(amount("LOSS")).isZero();
+      var cmd = operation("APPROVE", no);
+      countAction("admin", cmd, 200);
+      countAction("admin", cmd, 200);
+      assertThat(amount("LOSS")).isEqualTo(200);
+      var ad = post(
+        "warehouse",
+        operation(
+          "ADJUST",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "reason",
+          "未反映"
+        ),
+        200
+      );
+      no = spot("A-01");
+      recount(no, 3);
+      var missing = cause(no, "OMISSION");
+      missing.put("original", ad);
+      countAction("warehouse", missing, 200);
+      countAction("admin", operation("APPROVE", no), 200);
+      assertThat(amount("GAIN")).isEqualTo(200);
+    } finally {
+      dispose();
+    }
+  }
 }
