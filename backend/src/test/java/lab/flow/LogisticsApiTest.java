@@ -154,6 +154,15 @@ class LogisticsApiTest {
   }
 
   void cleanup() {
+    db.update("DELETE FROM journal WHERE sku=?", id);
+    db.update(
+      "DELETE FROM settlement WHERE document IN (SELECT number FROM logistics_doc WHERE sku=?)",
+      id
+    );
+    db.update(
+      "DELETE FROM trade_price WHERE number IN (SELECT number FROM logistics_doc WHERE sku=?)",
+      id
+    );
     db.update("DELETE FROM logistics_event WHERE sku=?", id);
     db.update("DELETE FROM stock_count WHERE sku=?", id);
     db.update("DELETE FROM logistics_doc WHERE sku=?", id);
@@ -1060,6 +1069,142 @@ class LogisticsApiTest {
       post("admin", operation("AUTHORIZE", original), 409);
       balance(0, 1, 1, 0);
       assertThat(status(original)).isEqualTo("ADJUSTED");
+    } finally {
+      cleanup();
+    }
+  }
+
+  String pricedOrder(int n, int price) throws Exception {
+    String po = request(n);
+    call("approver", "purchase-requests/" + po + "/approve", Map.of(), 200);
+    var cmd = operation(
+      "ORDER",
+      po,
+      "partner",
+      "HAZUKI",
+      "warehouse",
+      "E01",
+      "bin",
+      "A-01",
+      "unitPrice",
+      price
+    );
+    post("purchasing", cmd, 200);
+    post("purchasing", cmd, 200);
+    cmd.put("unitPrice", price + 1);
+    post("purchasing", cmd, 409);
+    return po;
+  }
+
+  String pricedSale(int n, int price, String serial) throws Exception {
+    return post(
+      "sales",
+      operation(
+        "SALE",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        n,
+        "partner",
+        "HOKA",
+        "serial",
+        serial,
+        "unitPrice",
+        price
+      ),
+      200
+    );
+  }
+
+  long amount(String kind) {
+    return db.queryForObject(
+      "SELECT coalesce(sum(amount),0) FROM journal WHERE sku=? AND kind=?",
+      Long.class,
+      id,
+      kind
+    );
+  }
+
+  @Test
+  void valuationAndReturns() throws Exception {
+    product(false);
+    try {
+      var po = pricedOrder(10, 1000);
+      store(receive(po, 6));
+      store(receive(po, 4));
+      assertThat(amount("PURCHASE")).isEqualTo(10000);
+      var so = pricedSale(6, 1500, "");
+      reserve(so);
+      assertThat(amount("ISSUE")).isZero();
+      var gi = ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(6000);
+      assertThat(amount("SALE")).isEqualTo(9000);
+      store(receive(pricedOrder(2, 1300), 2));
+      var next = pricedSale(2, 1600, "");
+      reserve(next);
+      ship(next);
+      assertThat(amount("ISSUE")).isEqualTo(8200);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("RESTORE")).isEqualTo(1000);
+      assertThat(amount("RETURN")).isEqualTo(1500);
+      post(
+        "sales",
+        operation(
+          "SALE",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "partner",
+          "HOKA"
+        ),
+        409
+      );
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void ledgerFailureRollsBackShipping() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 70), 1));
+      String so = pricedSale(1, 90, "");
+      reserve(so);
+      post("warehouse", operation("PICK", so), 200);
+      post("warehouse", operation("PACK", so), 200);
+      var cmd = operation("SHIP", so);
+      String name = "fail_" + id;
+      db.execute(
+        "ALTER TABLE journal ADD CONSTRAINT " +
+          name +
+          " CHECK (sku<>'" +
+          id +
+          "' OR kind<>'ISSUE') NOT VALID"
+      );
+      try {
+        post("warehouse", cmd, 500);
+      } finally {
+        db.execute("ALTER TABLE journal DROP CONSTRAINT " + name);
+      }
+      balance(0, 0, 0, 1);
+      assertThat(status(so)).isEqualTo("PACKED");
+      assertThat(amount("SALE")).isZero();
+      post("warehouse", cmd, 200);
+      post("warehouse", cmd, 200);
+      assertThat(amount("SALE")).isEqualTo(90);
+      assertThat(amount("ISSUE")).isEqualTo(70);
     } finally {
       cleanup();
     }

@@ -32,6 +32,7 @@ class StockCounts {
     String original
   ) {}
 
+  private final lab.flow.accounting.Ledger ledger;
   private final JdbcTemplate db;
   private final StockGate gate;
   private final ProductAvailability products;
@@ -39,6 +40,7 @@ class StockCounts {
   private final JsonMapper json;
 
   StockCounts(
+    lab.flow.accounting.Ledger ledger,
     JdbcTemplate db,
     StockGate gate,
     ProductAvailability products,
@@ -46,6 +48,7 @@ class StockCounts {
     LogisticsService logistics
   ) {
     this.logistics = logistics;
+    this.ledger = ledger;
     this.db = db;
     this.gate = gate;
     this.products = products;
@@ -169,12 +172,14 @@ class StockCounts {
     long reserved,
     long isolated
   ) {
-    db.update(
+    long event = db.queryForObject(
       """
       INSERT INTO logistics_event(actor,action,request_key,payload,number,source,previous_state,current_state,business_date,occurred_at,
       warehouse,bin,sku,serial,waiting,isolated,available,reserved)
       VALUES(?,?,?,CAST(? AS jsonb),?,?,?,?,?,?,?,?,?,?,0,?,?,?)
+      RETURNING id
       """,
+      Long.class,
       t.login(),
       action,
       t.c().key(),
@@ -192,6 +197,26 @@ class StockCounts {
       isolated,
       available,
       reserved
+    );
+    if (
+      action.equals("APPROVE") &&
+      t.c().action().equals("APPROVE") &&
+      !db.queryForObject(
+        "SELECT paired IS NOT NULL FROM stock_count WHERE number=?",
+        Boolean.class,
+        number
+      )
+    ) ledger.logistics(
+      event,
+      action,
+      number,
+      l.sku(),
+      l.serial(),
+      null,
+      available + isolated,
+      null,
+      t.time().toLocalDate(),
+      t.login()
     );
     return new Result(number, after);
   }
