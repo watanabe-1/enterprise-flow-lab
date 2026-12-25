@@ -1306,4 +1306,97 @@ class LogisticsApiTest {
       dispose();
     }
   }
+
+  long payment(Map<String, Object> cmd) throws Exception {
+    return json
+      .readTree(call("accounting", "accounting", cmd, 200))
+      .get("id")
+      .asLong();
+  }
+
+  Map<String, Object> money(String action, String doc, int amount) {
+    return operation(action, null, "document", doc, "amount", amount);
+  }
+
+  @Test
+  void trialAndCorrection() throws Exception {
+    product(false);
+    try {
+      String po = pricedOrder(10, 1000);
+      String first = receive(po, 6),
+        second = receive(po, 4);
+      store(first);
+      store(second);
+      var so = pricedSale(6, 1500, "");
+      reserve(so);
+      var gi = ship(so);
+      var cash = money("COLLECT", gi, 9000);
+      call("admin", "accounting", null, 403);
+      call("warehouse", "accounting", cash, 403);
+      call("accounting", "accounting", money("PAY", first, 1), 409);
+      long collected = payment(cash);
+      assertThat(payment(cash)).isEqualTo(collected);
+      cash.put("amount", 5000);
+      call("accounting", "accounting", cash, 409);
+      payment(money("PAY", first, 6000));
+      long paid = payment(money("PAY", second, 1000));
+      var reports = json.readTree(call("accounting", "accounting", null, 200)).get("reports");
+      assertThat(reports.get("debit").asString()).isEqualTo("12000");
+      assertThat(reports.get("credit").asString()).isEqualTo("12000");
+      assertThat(reports.get("assets").asString()).isEqualTo("6000");
+      assertThat(reports.get("liabilities").asString()).isEqualTo("3000");
+      assertThat(reports.get("profit").asString()).isEqualTo("3000");
+      assertThat(reports.get("cash").asString()).isEqualTo("2000");
+      var undo = operation("REVERSE", null, "original", paid);
+      var day = db.queryForObject(
+        "SELECT closed_through FROM accounting_period",
+        java.time.LocalDate.class
+      );
+      try {
+        db.update(
+          "UPDATE accounting_period SET closed_through=(now() AT TIME ZONE 'Asia/Tokyo')::date"
+        );
+        call("accounting", "accounting", undo, 409);
+      } finally {
+        db.update("UPDATE accounting_period SET closed_through=?", day);
+      }
+      payment(undo);
+      call("accounting", "accounting", operation("REVERSE", null, "original", paid), 409);
+      assertThat(amount("REVERSE")).isEqualTo(1000);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("REFUND")).isEqualTo(1500);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void concurrentCollections() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 60), 1));
+      var so = pricedSale(1, 100, "");
+      reserve(so);
+      var gi = ship(so);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        java.util.concurrent.Callable<Integer> task = () -> {
+          barrier.await();
+          return exchange("accounting", "accounting", money("COLLECT", gi, 70)).statusCode();
+        };
+        var left = pool.submit(task);
+        var right = pool.submit(task);
+        assertThat(List.of(left.get(), right.get())).containsExactlyInAnyOrder(200, 409);
+      }
+      assertThat(amount("COLLECT")).isEqualTo(70);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("RETURN")).isEqualTo(30);
+      assertThat(amount("REFUND")).isEqualTo(70);
+      var paid = db.queryForObject("SELECT id FROM settlement WHERE document=?", Long.class, gi);
+      payment(operation("REVERSE", null, "original", paid));
+      assertThat(amount("REFUND_OFFSET")).isEqualTo(70);
+    } finally {
+      cleanup();
+    }
+  }
 }
