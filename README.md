@@ -55,7 +55,7 @@ node scripts/smoke.mjs
 
 [Phase 7の目標](docs/requirements/phase-7-goal.md) → [再配備の予測欄](docs/curriculum/redeployment.md) → [Composeとkindでの再配備](experiments/redeploy/README.md) → [Phase 7移行レビュー](docs/requirements/phase-7-review.md)。
 
-[Phase 8の目標](docs/requirements/phase-8-goal.md) → [本人の予測欄](docs/curriculum/delivery.md) → [配備候補の検査](experiments/delivery/README.md) → [移行レビュー](docs/requirements/phase-8-review.md)。
+[Phase 8の目標](docs/requirements/phase-8-goal.md) → [本人の予測欄](docs/curriculum/delivery.md) → [配備候補の検査と旧版復元](experiments/delivery/README.md) → [移行レビュー](docs/requirements/phase-8-review.md)。
 
 ## リポジトリ
 

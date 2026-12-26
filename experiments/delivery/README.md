@@ -38,3 +38,35 @@ node experiments/delivery/prepare.mjs
 |Kubernetes|実行中のコンテナのイメージID|Phase 7で使用したkindの実体と比較。別のランタイムではID形式を再検証する|
 
 別環境を検討する場合は[Harbor・Argo CDと代替CIの比較](../../docs/operations/delivery-tools.md)を参照する。
+
+## 専用kindで配備と復元を試す
+
+[判定の理由](../../docs/adr/0021-delivery.md)と[予測欄](../../docs/curriculum/delivery.md)を先に読む。通常環境は変更しない。専用環境は単独で使い、実習中は倉庫の更新を止める。DB変更や旧版が不明な環境には適用しない。
+
+1. 検証したいコミットの作業ツリーをクリーンにする。Phase 7の統合コミットを参照できる履歴が必要。対象コミットで[共通検査](../../docs/development/quality.md)を実施し、失敗した場合は手順を止める。検証用Composeは `node scripts/verify.mjs down` で終了する。別環境でのCI成功をローカル候補の検査で代替しない。
+2. [Phase 7の専用クラスタ手順](../redeploy/README.md)に従い、旧版イメージをDockerとノードに保持する。新規環境ではPhase 7の統合版から旧版を用意する。過去の版情報がない場合に現在の候補を旧版のタグで代用しない。専用ノードを作成済みなら再作成は不要。
+3. 専用PowerShellで次を実行する。通常のDocker接続を使い、既定のKubernetes設定を変更しない。稼働中ならstartを省く。APIサーバーが起動してから各Podを確認し、4サービスのReadyを待つ。ホストのChromeとfrontendのBun依存も必要。
+
+~~~powershell
+$env:KUBECONFIG = Join-Path $HOME '.kube/efl-p7.yaml'
+docker start efl-p7-control-plane
+kubectl --context kind-efl-p7 -n efl-p7 get pods,pvc
+kubectl --context kind-efl-p7 -n efl-p7 wait --for=condition=Ready pod --all --timeout=200s
+node experiments/redeploy/browser.mjs
+git status --short
+node experiments/delivery/drill.mjs
+$LASTEXITCODE
+~~~
+
+### 合否の読み方
+
+[演習スクリプト](drill.mjs)は次の順で進む。実行中にGitの版や専用環境を変更しない。
+
+- **配備前**　旧版と候補を検査し、旧版と稼働中のIDを照合する。検査結果のコピーに重大検出、検査欠落、DB移行変更を別々に注入する。すべて拒否され、PodのUIDとDeploymentの世代が変わらないことを確認する。実際のDB変更や脆弱な部品の追加は行わない。
+- **正常系**　検査した保存ファイルをノードに直接読み込む。APIと画面を変更し、両方の稼働ID、SQL・API・HTML、再認証、Chromeでの照会を確認する。`HEALTHY candidate` の後、演習用に一度旧版へ戻し、1回目の `RESTORED` を記録する。
+- **異常系**　候補を再配備する際に画面のAPI接続先だけを誤ったループバック宛先にする。Readyでも倉庫の照会が失敗することを検出し、両イメージと接続先を旧版に復元する。各Deploymentの待機上限は120秒、ホストからの到達確認は45秒。復元時間は復元開始からChromeの再照合終了まで。
+- **判定**　異常系で2回目の `RESTORED` と `WAREHOUSE_UNAVAILABLE`、終了コード1を一緒に確認する。失敗候補が配備失敗として終了した証拠になる。終了コード1だけで復元成功と判断しない。照合中の例外や復元失敗を握りつぶさない。
+
+### 復元できないとき
+
+旧版のID不一致、無効な接続先、復元時の例外、実行端末の強制終了では自動復元を前提にしない。倉庫では更新を保留し、専用の接続先で `kubectl --context kind-efl-p7 -n efl-p7 get deployments,pods,pvc` とイベントを確認する。旧版の出所・両ID・DBの移行状態を再確認し、データやSecretを保持する。旧版の設定とイメージが揃っている場合に限り、Phase 7の `node experiments/redeploy/deploy.mjs` で設定を再適用し、稼働ID、元の保存データとの一致、認証付きの照会を確認してから再開する。以前の記録が不足していれば再開を保留する。実習終了時は専用ノードだけを `docker stop --timeout 180 efl-p7-control-plane` で止める。
