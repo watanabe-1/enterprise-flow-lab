@@ -102,13 +102,13 @@
 |オブジェクトストレージ|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
 |NestJS|連携|集約APIの費用対効果|中|検証|5|受注照会|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
 |BFF|連携|集約APIの費用対効果|中|検証|5|受注照会|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
-|Apache Kafka|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
-|イベント駆動アーキテクチャ|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
-|Outboxパターン|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
-|リトライ|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
+|Apache Kafka|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
+|イベント駆動アーキテクチャ|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
+|Outboxパターン|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
+|リトライ|連携|イベント再送と重複排除|中|採用|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
 |デッドレターキュー|連携|イベント再送と重複排除|中|予定|5|出荷・仕訳|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
-|Apache Beam|データ|遅延イベントの集計と保管|中|検証|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
-|Apache Flink|データ|遅延イベントの集計と保管|中|検証|5|出荷速報|未記録|実験済み|[比較結果](../../experiments/shipments/README.md)|[実習](../curriculum/shipment-stream.md)|
+|Apache Beam|データ|遅延イベントの集計と保管|中|検証|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
+|Apache Flink|データ|遅延イベントの集計と保管|中|検証|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
 |Amazon S3|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
 |S3互換ストレージ|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
 |CQRS|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
