@@ -138,6 +138,8 @@
 
 ## P9
 
+[出荷実績の計測・復元と予測欄](../../experiments/performance/README.md)
+
 **性能と耐障害性を測る**（前提はP2以上、P4推奨）
 
 - 業務で学ぶこと　締め時間と処理能力
@@ -149,6 +151,8 @@
 - 発展課題　Oracle・SQL Server、JPA、Gradleで一要因ずつ比較
 
 ## P10
+
+[物流の実績照会を切り出す判断](../adr/0022-shipment-totals.md)と[検証結果](../requirements/phase-9-10-review.md)
 
 **境界を見直す**（前提はP9の測定と業務要件）
 

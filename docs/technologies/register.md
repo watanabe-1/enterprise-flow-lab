@@ -141,24 +141,24 @@
 |Microsoft SQL Server|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |Spring Data JPA|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |Gradle|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|負荷テスト|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|JVM|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|負荷テスト（k6 1.6.1）|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
+|JVM|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
 |GC|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|メモリ管理|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|メモリ管理|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
 |マルチスレッド|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |コネクションプール|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|SQL実行計画|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|インデックス設計|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|SQL最適化|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|SQL実行計画|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
+|インデックス設計|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
+|SQL最適化|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
 |パーティショニング|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |N+1問題|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |バルク処理|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |ページネーション|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |キャッシュ|性能|件数増加時の律速特定|低|検証|9|在庫履歴|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|バックアップ・リストア|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|バックアップ・リストア|運用|復旧時間と欠損の測定|低|検証|9|合成した出荷履歴|未記録|実験限定|[出荷集計で実測](../requirements/phase-9-10-review.md)|[P9](../../experiments/performance/README.md)|
 |フェイルオーバー|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |災害復旧（DR）|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |タイムアウト|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |ヘルスチェック|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|マイクロサービス|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|未検証|[P10](../curriculum/guide.md#p10)|
-|Sagaパターン|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|未検証|[P10](../curriculum/guide.md#p10)|
+|マイクロサービス|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|採用見送り・未実装|[P10](../adr/0022-shipment-totals.md)|
+|Sagaパターン|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|採用見送り・未実装|[P10](../adr/0022-shipment-totals.md)|

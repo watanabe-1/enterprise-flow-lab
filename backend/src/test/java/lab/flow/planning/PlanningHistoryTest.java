@@ -29,6 +29,42 @@ class PlanningHistoryTest {
   }
 
   @Test
+  void shipmentCutoffUsesBothBusinessDateAndTokyoMidnight() {
+    load("planning");
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,partner_id,actor,warehouse,bin,sku,quantity,state)
+      SELECT 'EDGE-SO-'||i,'SALE','HOKA','sales','E01','A-01','PLAN-LAB',1,'SHIPPED'
+      FROM generate_series(1,4) i
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,source,partner_id,actor,warehouse,bin,sku,quantity,state)
+      SELECT 'EDGE-'||i,'SHIPMENT','EDGE-SO-'||i,'HOKA','warehouse','E01','A-01','PLAN-LAB',1,'SHIPPED'
+      FROM generate_series(1,4) i
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      SELECT 'warehouse','SHIP',gen_random_uuid(),'{}','EDGE-'||i,'SHIPPED',d,ts,
+      'E01','A-01','PLAN-LAB','',0,0,0,-1 FROM (VALUES
+      (1,'2024-04-15'::date,'2024-04-15 14:59:59.999999+00'::timestamptz),
+      (2,'2024-04-15','2024-04-15 15:00+00'),
+      (3,'2024-04-16','2024-04-15 14:00+00'),
+      (4,'2024-04-14','2024-04-14 14:00+00')) x(i,d,ts)
+      """
+    );
+    var day = LocalDate.of(2024, 4, 15);
+    var key = new Key("E01", "PLAN-LAB");
+    assertThat(history.shipments(day, day)).containsEntry(key, 57L);
+    assertThat(history.shipments(day.minusDays(1), day.minusDays(1))).containsEntry(key, 1L);
+    assertThat(history.shipments(day.minusDays(2), day.minusDays(2))).doesNotContainKey(key);
+  }
+
+  @Test
   void shortageAndReleaseFollowTheirOwnDays() {
     load("planning");
     db.update(
