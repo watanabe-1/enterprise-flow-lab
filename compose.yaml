@@ -51,7 +51,7 @@ services:
       retries: 30
 
   backend:
-    image: maven:3.9.11-eclipse-temurin-21
+    image: maven:3.10.2-eclipse-temurin-27
     working_dir: /workspace/backend
     env_file: [".env.verify", ".env.purchase-verify"]
     volumes:
