@@ -51,6 +51,8 @@ node scripts/smoke.mjs
 
 [Phase 5の目標](docs/requirements/phase-5-goal.md) → [出荷速報の予測欄](docs/curriculum/shipment-stream.md) → [KafkaとBeam・Flinkの比較実験](experiments/shipments/README.md) → [Phase 5移行レビュー](docs/requirements/phase-5-review.md)。
 
+[Phase 6の目標](docs/requirements/phase-6-goal.md) → [本人の予測欄](docs/curriculum/replenishment.md) → [補充判断とKPIの操作](docs/development/replenishment.md)。
+
 ## リポジトリ
 
 |場所|内容|

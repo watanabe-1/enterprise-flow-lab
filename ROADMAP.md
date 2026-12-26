@@ -12,7 +12,7 @@
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|[Phase 3の目標](docs/requirements/phase-3-goal.md)に沿い、会計演習の残高に一致、再送しても二重計上ゼロ|
 |4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|[Phase 4の目標](docs/requirements/phase-4-goal.md)に沿い、中断後と一括実行の合計が一致、締済月の更新拒否|
 |5|[遅延と重複を扱う](docs/curriculum/guide.md#p5)|[Phase 5の目標](docs/requirements/phase-5-goal.md)に沿い、[比較実験](experiments/shipments/README.md)で順不同・再送後も日次確定数と一致|
-|6|[補充を判断する](docs/curriculum/guide.md#p6)|未来データ混入ゼロ、手計算の発注点と一致|
+|6|[補充を判断する](docs/curriculum/guide.md#p6)|[Phase 6の目標](docs/requirements/phase-6-goal.md)と[実習](docs/development/replenishment.md)で未来データ混入ゼロ、手計算の発注点と一致|
 |7|[再配備を練習する](docs/curriculum/guide.md#p7)|再配備後も5商品を参照可能|
 |8|[変更を安全に届ける](docs/curriculum/guide.md#p8)|失敗版の配備を止め、旧版で疎通成功|
 |9|[性能と耐障害性を測る](docs/curriculum/guide.md#p9)|同一結果で変更前後の時間・CPU・メモリを記録|
