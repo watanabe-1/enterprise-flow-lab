@@ -93,7 +93,9 @@ export default async function Page({
 }) {
   const token = (await cookies()).get("flow")?.value;
   if (!token) redirect("/");
-  const { month, year } = await searchParams;
+  const { month, year: requestedYear } = await searchParams;
+  // A printable monthly statement must never contain internal closing balances.
+  const year = month ? undefined : requestedYear;
   const api = process.env.API_URL ?? "http://localhost:8080";
   async function get<T>(path: string): Promise<T | null> {
     const res = await fetch(api + "/api/" + path, {

@@ -2,7 +2,7 @@
 
 ## 未リリース
 
-- [国内取引の予定日と決算](docs/requirements/phase-11-15-review.md)を追加。倉庫の予定変更、経理の請求書・支払予定、全額返金、年次繰越を扱う。V18〜V20を適用する。[旧版に戻す際の注意](docs/development/domestic-cycle.md#変更を取り消すとき)を参照。
+- [PR #99](https://github.com/watanabe-1/enterprise-flow-lab/pull/99)で[国内取引の予定日と決算](docs/requirements/phase-11-15-review.md)を追加。倉庫の予定変更、経理の請求書・支払予定、全額返金、年次繰越を扱う。V18〜V20を適用する。[旧版に戻す際の注意](docs/development/domestic-cycle.md#変更を取り消すとき)を参照。
 
 ### 追加
 
