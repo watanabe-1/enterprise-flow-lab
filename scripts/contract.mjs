@@ -16,6 +16,14 @@ function checkRefs(value, root = value) {
   Object.values(value).forEach((item) => checkRefs(item, root));
 }
 checkRefs(spec);
+const closing = YAML.parse(await Bun.file("docs/specifications/closing.yaml").text());
+checkRefs(closing);
+assert.deepEqual(jsonClosingActions(), ["RUN", "CLOSE"]);
+function jsonClosingActions() {
+  return closing.paths["/api/closing"].post.requestBody.content["application/json"].schema
+    .properties.action.enum;
+}
+assert.ok(closing.paths["/api/closing/{month}/csv"].get.responses[200].content["text/csv"]);
 const purchase = YAML.parse(await Bun.file("docs/specifications/purchase-requests.yaml").text());
 assert.equal(purchase.openapi, "3.1.1");
 checkRefs(purchase);
