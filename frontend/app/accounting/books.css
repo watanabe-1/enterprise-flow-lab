@@ -1,0 +1,67 @@
+.books .summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.books .summary section {
+  background: #fff;
+  border: 1px solid #d8e4eb;
+  border-radius: 12px;
+  padding: 18px;
+}
+.books .summary h2 {
+  font-size: 1.05rem;
+  margin: 0 0 1rem;
+  color: #33566a;
+}
+.books .summary p {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0.5rem 0;
+}
+.books .summary p:last-child,
+.books tfoot {
+  color: #00645e;
+  font-weight: 700;
+  background: #e2f5ef;
+}
+.books .summary p:last-child {
+  padding: 0.65rem;
+  border-radius: 6px;
+}
+.books td,
+.books b {
+  font-variant-numeric: tabular-nums;
+}
+.books td:last-child,
+.books th:last-child,
+.books table:not([aria-label="仕訳帳"]) tr > :nth-child(2) {
+  text-align: right;
+}
+.books table {
+  margin-bottom: 2rem;
+}
+.books .book-scroll {
+  overflow-x: auto;
+}
+.books .book-scroll table {
+  min-width: 820px;
+}
+.books label {
+  display: inline-grid;
+  margin: 0 1rem 0.8rem 0;
+  gap: 5px;
+}
+.books article form {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.books button {
+  margin: 0.4rem;
+}
+.books [role="status"] {
+  color: #00645e;
+  font-weight: 700;
+}

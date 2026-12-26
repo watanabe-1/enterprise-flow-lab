@@ -154,6 +154,15 @@ class LogisticsApiTest {
   }
 
   void cleanup() {
+    db.update("DELETE FROM journal WHERE sku=?", id);
+    db.update(
+      "DELETE FROM settlement WHERE document IN (SELECT number FROM logistics_doc WHERE sku=?)",
+      id
+    );
+    db.update(
+      "DELETE FROM trade_price WHERE number IN (SELECT number FROM logistics_doc WHERE sku=?)",
+      id
+    );
     db.update("DELETE FROM logistics_event WHERE sku=?", id);
     db.update("DELETE FROM stock_count WHERE sku=?", id);
     db.update("DELETE FROM logistics_doc WHERE sku=?", id);
@@ -1062,6 +1071,416 @@ class LogisticsApiTest {
       assertThat(status(original)).isEqualTo("ADJUSTED");
     } finally {
       cleanup();
+    }
+  }
+
+  String pricedOrder(int n, int price) throws Exception {
+    String po = request(n);
+    call("approver", "purchase-requests/" + po + "/approve", Map.of(), 200);
+    var cmd = operation(
+      "ORDER",
+      po,
+      "partner",
+      "HAZUKI",
+      "warehouse",
+      "E01",
+      "bin",
+      "A-01",
+      "unitPrice",
+      price
+    );
+    post("purchasing", cmd, 200);
+    post("purchasing", cmd, 200);
+    cmd.put("unitPrice", price + 1);
+    post("purchasing", cmd, 409);
+    return po;
+  }
+
+  String pricedSale(int n, int price, String serial) throws Exception {
+    return post(
+      "sales",
+      operation(
+        "SALE",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        n,
+        "partner",
+        "HOKA",
+        "serial",
+        serial,
+        "unitPrice",
+        price
+      ),
+      200
+    );
+  }
+
+  long amount(String kind) {
+    return db.queryForObject(
+      "SELECT coalesce(sum(amount),0) FROM journal WHERE sku=? AND kind=?",
+      Long.class,
+      id,
+      kind
+    );
+  }
+
+  @Test
+  void valuationAndReturns() throws Exception {
+    product(false);
+    try {
+      var po = pricedOrder(10, 1000);
+      store(receive(po, 6));
+      store(receive(po, 4));
+      assertThat(amount("PURCHASE")).isEqualTo(10000);
+      var so = pricedSale(6, 1500, "");
+      reserve(so);
+      assertThat(amount("ISSUE")).isZero();
+      var gi = ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(6000);
+      assertThat(amount("SALE")).isEqualTo(9000);
+      store(receive(pricedOrder(2, 1300), 2));
+      var next = pricedSale(2, 1600, "");
+      reserve(next);
+      ship(next);
+      assertThat(amount("ISSUE")).isEqualTo(8200);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("RESTORE")).isEqualTo(1000);
+      assertThat(amount("RETURN")).isEqualTo(1500);
+      post(
+        "sales",
+        operation(
+          "SALE",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "partner",
+          "HOKA"
+        ),
+        409
+      );
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void ledgerFailureRollsBackShipping() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 70), 1));
+      String so = pricedSale(1, 90, "");
+      reserve(so);
+      post("warehouse", operation("PICK", so), 200);
+      post("warehouse", operation("PACK", so), 200);
+      var cmd = operation("SHIP", so);
+      String name = "fail_" + id;
+      db.execute(
+        "ALTER TABLE journal ADD CONSTRAINT " +
+          name +
+          " CHECK (sku<>'" +
+          id +
+          "' OR kind<>'ISSUE') NOT VALID"
+      );
+      try {
+        post("warehouse", cmd, 500);
+      } finally {
+        db.execute("ALTER TABLE journal DROP CONSTRAINT " + name);
+      }
+      balance(0, 0, 0, 1);
+      assertThat(status(so)).isEqualTo("PACKED");
+      assertThat(amount("SALE")).isZero();
+      post("warehouse", cmd, 200);
+      post("warehouse", cmd, 200);
+      assertThat(amount("SALE")).isEqualTo(90);
+      assertThat(amount("ISSUE")).isEqualTo(70);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void individualCosts() throws Exception {
+    product(true);
+    try {
+      for (int p : List.of(300, 700)) {
+        String po = pricedOrder(1, p);
+        store(post("warehouse", operation("RECEIVE", po, "quantity", 1, "serial", "S-" + p), 200));
+      }
+      var so = pricedSale(1, 800, "S-700");
+      reserve(so);
+      var gi = ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(700);
+      post("warehouse", refund(gi, 1, "S-700"), 200);
+      assertThat(amount("RESTORE")).isEqualTo(700);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void roundedFinalIssue() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 3), 1));
+      store(receive(pricedOrder(1, 4), 1));
+      for (int expected : List.of(4, 7)) {
+        var so = pricedSale(1, 5, "");
+        reserve(so);
+        ship(so);
+        assertThat(amount("ISSUE")).isEqualTo(expected);
+      }
+      balance(0, 0, 0, 0);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void countedValue() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      store(receive(pricedOrder(3, 200), 3));
+      String a = spot("A-01"),
+        b = spot(id);
+      recount(a, 2);
+      recount(b, 1);
+      var move = cause(a, "MISPLACED");
+      move.put("paired", b);
+      countAction("warehouse", move, 200);
+      countAction("admin", operation("APPROVE", a), 200);
+      assertThat(amount("GAIN") + amount("LOSS")).isZero();
+      var no = spot("A-01");
+      measure(no, "COUNT", 2);
+      var damage = cause(no, "DAMAGE");
+      damage.put("quantity", 1);
+      countAction("warehouse", damage, 200);
+      countAction("admin", operation("APPROVE", no), 200);
+      assertThat(amount("LOSS")).isZero();
+      no = spot(id);
+      recount(no, 0);
+      countAction("warehouse", cause(no, "LOSS"), 200);
+      assertThat(amount("LOSS")).isZero();
+      var cmd = operation("APPROVE", no);
+      countAction("admin", cmd, 200);
+      countAction("admin", cmd, 200);
+      assertThat(amount("LOSS")).isEqualTo(200);
+      var ad = post(
+        "warehouse",
+        operation(
+          "ADJUST",
+          null,
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01",
+          "sku",
+          id,
+          "quantity",
+          1,
+          "reason",
+          "未反映"
+        ),
+        200
+      );
+      no = spot("A-01");
+      recount(no, 3);
+      var missing = cause(no, "OMISSION");
+      missing.put("original", ad);
+      countAction("warehouse", missing, 200);
+      countAction("admin", operation("APPROVE", no), 200);
+      assertThat(amount("GAIN")).isEqualTo(200);
+    } finally {
+      dispose();
+    }
+  }
+
+  long payment(Map<String, Object> cmd) throws Exception {
+    return json
+      .readTree(call("accounting", "accounting", cmd, 200))
+      .get("id")
+      .asLong();
+  }
+
+  Map<String, Object> money(String action, String doc, int amount) {
+    return operation(action, null, "document", doc, "amount", String.valueOf(amount));
+  }
+
+  @Test
+  void trialAndCorrection() throws Exception {
+    product(false);
+    try {
+      String po = pricedOrder(10, 1000);
+      String first = receive(po, 6),
+        second = receive(po, 4);
+      store(first);
+      store(second);
+      var so = pricedSale(6, 1500, "");
+      reserve(so);
+      var gi = ship(so);
+      var cash = money("COLLECT", gi, 9000);
+      call("admin", "accounting", null, 403);
+      call("warehouse", "accounting", cash, 403);
+      call("accounting", "accounting", money("PAY", first, 1), 409);
+      var invalid = money("COLLECT", gi, 1);
+      for (String bad : List.of("0", "1.2", "-2", "1e3", "9223372036854775808")) {
+        invalid.put("amount", bad);
+        call("accounting", "accounting", invalid, 400);
+      }
+      long collected = payment(cash);
+      assertThat(payment(cash)).isEqualTo(collected);
+      cash.put("amount", "5000");
+      call("accounting", "accounting", cash, 409);
+      payment(money("PAY", first, 6000));
+      long paid = payment(money("PAY", second, 1000));
+      var reports = json.readTree(call("accounting", "accounting", null, 200)).get("reports");
+      assertThat(reports.get("debit").asString()).isEqualTo("12000");
+      assertThat(reports.get("credit").asString()).isEqualTo("12000");
+      assertThat(reports.get("assets").asString()).isEqualTo("6000");
+      assertThat(reports.get("liabilities").asString()).isEqualTo("3000");
+      assertThat(reports.get("profit").asString()).isEqualTo("3000");
+      assertThat(reports.get("cash").asString()).isEqualTo("2000");
+      var undo = operation("REVERSE", null, "original", paid);
+      var day = db.queryForObject(
+        "SELECT closed_through FROM accounting_period",
+        java.time.LocalDate.class
+      );
+      try {
+        db.update(
+          "UPDATE accounting_period SET closed_through=(now() AT TIME ZONE 'Asia/Tokyo')::date"
+        );
+        call("accounting", "accounting", undo, 409);
+      } finally {
+        db.update("UPDATE accounting_period SET closed_through=?", day);
+      }
+      payment(undo);
+      call("accounting", "accounting", operation("REVERSE", null, "original", paid), 409);
+      assertThat(amount("REVERSE")).isEqualTo(1000);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("REFUND")).isEqualTo(1500);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void concurrentCollections() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(1, 60), 1));
+      var so = pricedSale(1, 100, "");
+      reserve(so);
+      var gi = ship(so);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        java.util.concurrent.Callable<Integer> task = () -> {
+          barrier.await();
+          return exchange("accounting", "accounting", money("COLLECT", gi, 70)).statusCode();
+        };
+        var left = pool.submit(task);
+        var right = pool.submit(task);
+        assertThat(List.of(left.get(), right.get())).containsExactlyInAnyOrder(200, 409);
+      }
+      assertThat(amount("COLLECT")).isEqualTo(70);
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(amount("RETURN")).isEqualTo(30);
+      assertThat(amount("REFUND")).isEqualTo(70);
+      var paid = db.queryForObject("SELECT id FROM settlement WHERE document=?", Long.class, gi);
+      payment(operation("REVERSE", null, "original", paid));
+      assertThat(amount("REFUND_OFFSET")).isEqualTo(70);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void legacyAndUnpricedMovements() throws Exception {
+    product(false);
+    try {
+      String po = order(1);
+      store(receive(po, 1));
+      var priced = operation(
+        "SALE",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        1,
+        "partner",
+        "HOKA",
+        "unitPrice",
+        100
+      );
+      post("sales", priced, 409);
+      priced.put("unitPrice", 0);
+      post("sales", priced, 400);
+      priced.put("unitPrice", 100000001);
+      post("sales", priced, 400);
+      priced.put("unitPrice", 1.5);
+      post("sales", priced, 400);
+      assertThat(amount("PURCHASE")).isZero();
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void shortageDoesNotPost() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String po = pricedOrder(1, 200);
+      var first = receive(po, 1);
+      assertThat(amount("PURCHASE")).isZero();
+      store(first);
+      String second = request(1);
+      call("approver", "purchase-requests/" + second + "/approve", Map.of(), 200);
+      post(
+        "purchasing",
+        operation(
+          "ORDER",
+          second,
+          "partner",
+          "HAZUKI",
+          "warehouse",
+          "E01",
+          "bin",
+          id,
+          "unitPrice",
+          200
+        ),
+        200
+      );
+      store(receive(second, 1));
+      String so = pricedSale(1, 300, "");
+      reserve(so);
+      var no = issue(so);
+      countAction("sales", operation("REASSIGN", so, "bin", id), 200);
+      assertThat(
+        db.queryForObject("SELECT count(*) FROM journal WHERE sku=?", Integer.class, id)
+      ).isEqualTo(2);
+      assertThat(amount("PURCHASE")).isEqualTo(400);
+      assertThat(status(no)).isEqualTo("FROZEN");
+      ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(200);
+    } finally {
+      dispose();
     }
   }
 }

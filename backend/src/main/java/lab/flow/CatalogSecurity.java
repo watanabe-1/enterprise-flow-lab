@@ -29,6 +29,8 @@ class CatalogSecurity {
           .permitAll()
           .requestMatchers("/health")
           .permitAll()
+          .requestMatchers("/api/accounting")
+          .hasRole("accounting")
           .requestMatchers("/api/logistics", "/api/logistics/counts")
           .hasAnyRole("purchasing", "warehouse", "sales", "admin")
           .requestMatchers("/api/purchase-requests", "/api/purchase-requests/**")

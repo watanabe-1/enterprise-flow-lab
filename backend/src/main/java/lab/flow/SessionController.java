@@ -17,6 +17,11 @@ class SessionController {
     return Map.of(
       "login",
       principal.getToken().getClaimAsString("preferred_username"),
+      "accounting",
+      principal
+        .getAuthorities()
+        .stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_accounting")),
       "logistics",
       principal
         .getAuthorities()

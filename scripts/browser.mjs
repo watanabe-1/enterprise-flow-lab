@@ -24,12 +24,14 @@ function sql(input) {
       "ON_ERROR_STOP=1",
       "-v",
       "sku=" + id,
+      "-v",
+      "book=JPY-" + id.slice(4),
       "-At",
     ],
     { input, encoding: "utf8" },
   ).trim();
 }
-assert.equal(sql("SELECT count(*) FROM product WHERE sku=:'sku';"), "0");
+assert.equal(sql("SELECT count(*) FROM product WHERE sku IN (:'sku',:'book');"), "0");
 // The first receipt fails at history insertion. A sequence advances even on rollback.
 const spare = "BIN-" + id.slice(4);
 const probe = "probe_" + id.slice(4).toLowerCase();
@@ -152,11 +154,25 @@ try {
     "0",
   );
   assert.equal(sql(readFileSync(new URL("./inventory-check.sql", import.meta.url), "utf8")), "");
+  assert.equal(
+    sql("SELECT count(*),sum(amount),sum(units) FROM journal WHERE sku=:'book';"),
+    "7|41000|4",
+  );
+  const checks = readFileSync(new URL("./accounting-check.sql", import.meta.url), "utf8");
+  assert.equal(sql(checks), "");
+  assert.match(
+    sql(
+      `BEGIN;UPDATE journal SET amount=amount+1 WHERE sku=:'book' AND kind='COLLECT';\n${checks}\nROLLBACK;`,
+    ),
+    /balances/,
+  );
+  assert.equal(sql(checks), "");
+  console.log("Verified trial balance, payments, stock cost and financial statements");
   console.log(
     "Verified browser approval, split receipts, concurrent reservations, four shipments, loss, relocation and ledger reconciliation",
   );
 } finally {
   sql(
-    `BEGIN; ALTER TABLE logistics_event DROP CONSTRAINT ${probe}; DROP SEQUENCE ${probe}; DELETE FROM logistics_event WHERE sku=:'sku'; DELETE FROM stock_count WHERE sku=:'sku'; DELETE FROM logistics_doc WHERE sku=:'sku'; DELETE FROM inventory_balance WHERE sku=:'sku'; DELETE FROM shelf WHERE warehouse='E01' AND bin='${spare}'; DELETE FROM purchase_event WHERE sku=:'sku'; DELETE FROM purchase_request WHERE sku=:'sku'; DELETE FROM product_audit WHERE sku=:'sku'; DELETE FROM product WHERE sku=:'sku'; COMMIT;`,
+    `BEGIN; ALTER TABLE logistics_event DROP CONSTRAINT ${probe}; DROP SEQUENCE ${probe}; DELETE FROM journal WHERE sku=:'book'; DELETE FROM settlement WHERE document IN (SELECT number FROM logistics_doc WHERE sku=:'book'); DELETE FROM trade_price WHERE number IN (SELECT number FROM logistics_doc WHERE sku=:'book'); DELETE FROM logistics_event WHERE sku IN (:'sku',:'book'); DELETE FROM stock_count WHERE sku IN (:'sku',:'book'); DELETE FROM logistics_doc WHERE sku IN (:'sku',:'book'); DELETE FROM inventory_balance WHERE sku IN (:'sku',:'book'); DELETE FROM shelf WHERE warehouse='E01' AND bin='${spare}'; DELETE FROM purchase_event WHERE sku IN (:'sku',:'book'); DELETE FROM purchase_request WHERE sku IN (:'sku',:'book'); DELETE FROM product_audit WHERE sku IN (:'sku',:'book'); DELETE FROM product WHERE sku IN (:'sku',:'book'); COMMIT;`,
   );
 }

@@ -17,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class LogisticsService {
 
+  private final lab.flow.accounting.Ledger ledger;
   private final JdbcTemplate db;
   private final StockGate gate;
   private final ProductAvailability products;
@@ -25,6 +26,7 @@ class LogisticsService {
   private final JsonMapper json;
 
   LogisticsService(
+    lab.flow.accounting.Ledger ledger,
     JdbcTemplate db,
     StockGate gate,
     ProductAvailability products,
@@ -32,6 +34,7 @@ class LogisticsService {
     ApprovedRequests requests,
     JsonMapper json
   ) {
+    this.ledger = ledger;
     this.db = db;
     this.gate = gate;
     this.products = products;
@@ -50,7 +53,8 @@ class LogisticsService {
     String partner,
     Integer quantity,
     String serial,
-    String reason
+    String reason,
+    java.math.BigDecimal unitPrice
   ) {}
 
   record Result(String number, String state) {}
@@ -261,6 +265,12 @@ class LogisticsService {
 
   @Transactional
   public Result execute(Command c, String login) {
+    valid(
+      c.unitPrice() == null ||
+        (c.unitPrice().scale() <= 0 &&
+          c.unitPrice().signum() > 0 &&
+          c.unitPrice().compareTo(java.math.BigDecimal.valueOf(100000000L)) <= 0)
+    );
     valid(c.key() != null && has(c.action()));
     boolean newLine = Set.of("SALE", "ADJUST").contains(c.action());
     boolean placed = newLine || c.action().equals("ORDER");
@@ -278,7 +288,7 @@ class LogisticsService {
       login + "/" + c.action() + "/" + c.key()
     );
     var previous = db.query(
-      "SELECT number,current_state,payload=CAST(? AS jsonb) FROM logistics_event WHERE actor=? AND action=? AND request_key=?",
+      "SELECT number,current_state,jsonb_strip_nulls(payload)=jsonb_strip_nulls(CAST(? AS jsonb)) FROM logistics_event WHERE actor=? AND action=? AND request_key=?",
       (r, i) -> {
         check(r.getBoolean(3));
         return new Result(r.getString(1), r.getString(2));
@@ -477,12 +487,14 @@ class LogisticsService {
     }
     if (Set.of("ACCEPT", "PICK", "PACK", "ADJUST").contains(c.action())) gate.open(line);
     if (!moved) check(move(line, delta));
-    db.update(
+    long event = db.queryForObject(
       """
       INSERT INTO logistics_event(actor,action,request_key,payload,number,source,previous_state,current_state,business_date,occurred_at,
       warehouse,bin,sku,serial,waiting,isolated,available,reserved)
       VALUES(?,?,?,CAST(? AS jsonb),?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      RETURNING id
       """,
+      Long.class,
       login,
       c.action(),
       c.key(),
@@ -501,6 +513,18 @@ class LogisticsService {
       delta.isolated(),
       delta.available(),
       delta.reserved()
+    );
+    ledger.logistics(
+      event,
+      c.action(),
+      number,
+      line.sku(),
+      line.serial(),
+      line.partner(),
+      line.quantity(),
+      c.unitPrice() == null ? null : c.unitPrice().longValueExact(),
+      date,
+      login
     );
     return new Result(number, state);
   }

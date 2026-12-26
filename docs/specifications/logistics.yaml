@@ -150,6 +150,7 @@ components:
         partner: {"type":"string"}
         quantity: {"type":"integer","format":"int32"}
         reason: {"type":"string"}
+        unitPrice: {type: integer, minimum: 1, maximum: 100000000, description: 発注または受注時の円単価}
     CountCommand:
       type: object
       additionalProperties: false
