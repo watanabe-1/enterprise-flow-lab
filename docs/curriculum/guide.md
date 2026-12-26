@@ -126,8 +126,10 @@
 
 **変更を安全に届ける**（前提はP7、P0のCI）
 
+[目標](../requirements/phase-8-goal.md) → [本人の予測欄](delivery.md) → [配備と復元](../../experiments/delivery/README.md) → [実測](../requirements/phase-8-review.md)
+
 - 業務で学ぶこと　リリース判定と復旧
-- 技術　Harbor、Argo CD、代替CI
+- 技術　Git、Trivy、kindで実測。[Harbor、Argo CD、代替CI](../operations/delivery-tools.md)は比較課題
 - 実装手順　検証→イメージ作成・検査→ローカル配備→旧版復元
 - 成果物　パイプラインと復旧記録
 - 完了条件　失敗版の配備を止め、旧版で疎通成功

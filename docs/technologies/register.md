@@ -130,12 +130,12 @@
 |GitLab CI/CD|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |Jenkins|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |Concourse|自動化|同じ検証の実行環境差|低|比較|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|GitOps|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|Argo CD|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|Harbor|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|セキュリティスキャン|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|デプロイ自動化|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|ロールバック|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|GitOps|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[比較](../operations/delivery-tools.md)|
+|Argo CD|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[比較](../operations/delivery-tools.md)|
+|Harbor|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[比較](../operations/delivery-tools.md)|
+|セキュリティスキャン|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|使用中|[実測](../requirements/phase-8-review.md)|[配備と復元](../../experiments/delivery/README.md)|
+|デプロイ自動化|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|使用中|[実測](../requirements/phase-8-review.md)|[配備と復元](../../experiments/delivery/README.md)|
+|ロールバック|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|使用中|[実測](../requirements/phase-8-review.md)|[配備と復元](../../experiments/delivery/README.md)|
 |Oracle Database|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |PL/SQL|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |Microsoft SQL Server|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|

@@ -14,7 +14,7 @@
 |5|[遅延と重複を扱う](docs/curriculum/guide.md#p5)|[Phase 5の目標](docs/requirements/phase-5-goal.md)に沿い、[比較実験](experiments/shipments/README.md)で順不同・再送後も日次確定数と一致|
 |6|[補充を判断する](docs/curriculum/guide.md#p6)|[Phase 6の目標](docs/requirements/phase-6-goal.md)と[実習](docs/development/replenishment.md)で未来データ混入ゼロ、手計算の発注点と一致|
 |7|[再配備を練習する](docs/curriculum/guide.md#p7)|[Phase 7の目標](docs/requirements/phase-7-goal.md)に従い再配備後も5商品を参照可能。[検証状況](docs/requirements/phase-7-review.md)|
-|8|[変更を安全に届ける](docs/curriculum/guide.md#p8)|失敗版の配備を止め、旧版で疎通成功|
+|8|[変更を安全に届ける](docs/curriculum/guide.md#p8)|[Phase 8の目標](docs/requirements/phase-8-goal.md)に従い失敗版の配備を止め、旧版で疎通成功。[検証状況](docs/requirements/phase-8-review.md)|
 |9|[性能と耐障害性を測る](docs/curriculum/guide.md#p9)|同一結果で変更前後の時間・CPU・メモリを記録|
 |10|[境界を見直す](docs/curriculum/guide.md#p10)|既存シナリオが通り、採否を数値と要件で説明|
 
