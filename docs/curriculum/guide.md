@@ -84,6 +84,8 @@
 
 **遅延と重複を扱う**（前提はP2、P4の集計）
 
+[本人の予測欄](shipment-stream.md)と[出荷速報の比較実験](../../experiments/shipments/README.md)で、通知の件数と出荷の件数を比較する。
+
 - 業務で学ぶこと　出荷速報と確定値
 - 技術　Kafka、Outbox、Beam、Flink
 - 実装手順　同じ出荷をファイルとイベントで投入→遅延・重複→再集計

@@ -12,5 +12,5 @@ GitHubの[非公開の脆弱性報告窓口](https://github.com/watanabe-1/enter
 - GitHub Actionsはcontentsの読み取りのみ。外部ActionはコミットSHA固定、checkoutの資格情報保持は無効。外部PRに秘密を渡さない。GitHubのSecret Scanning・Push Protectionと、Gitleaksによるインデックス検査を併用する。ローカルではgit add後にfastを行う。未ステージの内容・過去履歴はこのローカル検査の対象外。
 - Gitleaksは実行時に組み立てた架空文字列で検出終了コードを先に検証し、実スキャンは伏字で行う。検査不能と検出を区別し、どちらでもCIを停止する。誤検知の抑制は対象と理由を限定してレビューする。
 - Bunの高以上の勧告はCIで止める。依存更新は[定期確認](docs/development/tool-versions.md)と手動レビューを組み合わせる。Mavenの更新通知は脆弱性監査を代替しない。GitHubのアラートと上流の告知をレビューする。Dependabotのセキュリティ更新PRは通常の版更新とは別設定。
-- Trivyは稼働中のdb、backend、frontend、keycloakのイメージを一時ファイルに保存し、OSパッケージのHIGH・CRITICALを報告する。DockerソケットやDBボリュームをスキャナーに渡さない。起動後にマウントしたライブラリや開発ツール用イメージは対象外。スキャン失敗はCI失敗。検出件数は別途レビューする。
+- Trivyは稼働中のdb、backend、frontend、keycloak、検証専用brokerのイメージを一時ファイルに保存し、OSパッケージのHIGH・CRITICALを報告する。DockerソケットやDBボリュームをスキャナーに渡さない。起動後にマウントしたライブラリや開発ツール用イメージは対象外。スキャン失敗はCI失敗。検出件数は別途レビューする。
 - 重大な検出は優先してバージョン、到達可能性、修正版を確認する。到達可能な重大問題や判断不能な問題は配布を保留する。HIGHは更新候補と影響を記録し、未修正なら緩和策と次回確認時期を残す。修正後は同じ検査と回帰試験を再実行する。コード・教材のMITと外部依存のライセンスを分け、配布前に推移依存・同梱物と通知条件を再確認する。

@@ -40,9 +40,9 @@ PowerShellでは `Get-Command node,bun` で解決先を確認する。バージ�
 
 |更新対象|設定の原本|レビュー項目|
 |---|---|---|
-|docker-compose と docker（同一PR）|compose.yaml、.devcontainer/Dockerfile|PostgreSQLの移行要否、MavenとJDK、Node.js・Bunとaquaの同期|
+|docker-compose と docker（同一PR）|compose.yaml、.devcontainer/Dockerfile、experiments/shipments/broker/Dockerfile|Kafkaはブローカーとクライアントの相互運用・OS更新を再検証。PostgreSQLの移行要否、MavenとJDK、Node.js・Bunとaquaの同期|
 |bun|frontend/package.json と bun.lock|Next.jsとReactの互換性、依存スクリプト、ロック差分|
-|maven|backend/pom.xml|Spring Boot親POM、MyBatis、Flyway、実DBテスト|
+|maven|backend/pom.xml、experiments/shipments/pom.xml|Spring Boot親POM、MyBatis、Flyway、実DBテスト。KafkaクライアントはComposeのブローカーと比較し、BeamとFlinkは実行試験で互換性を確認|
 |github-actions|.github/workflows|アクションの変更点、権限、ランナーとの互換性|
 
 CIではBunの高深刻度以上の監査、型検査、ビルド、実DBテストと疎通を実施する。定期PRと脆弱性通知は別に扱う。aqua本体の入力値と標準レジストリのrefは月次で手動確認する。Renovateとの重複運用は行わない。

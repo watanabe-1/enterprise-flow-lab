@@ -44,10 +44,14 @@ function checkSecrets() {
 
 function checkImages() {
   temporaryDir((dir) => {
-    for (const service of ["db", "backend", "frontend", "keycloak"]) {
-      const id = execFileSync("docker", ["compose", "images", "-q", service], {
-        encoding: "utf8",
-      }).trim();
+    for (const service of ["db", "backend", "frontend", "keycloak", "broker"]) {
+      const id = execFileSync(
+        "docker",
+        ["compose", "--profile", "stream", "images", "-q", service],
+        {
+          encoding: "utf8",
+        },
+      ).trim();
       assert.match(id, /^(sha256:)?[a-f0-9]{12,64}$/);
       console.log("OS inventory", service, id);
       const archive = join(dir, "image.tar");

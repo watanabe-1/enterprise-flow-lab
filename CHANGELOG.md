@@ -4,6 +4,8 @@
 
 ### 追加
 
+- [出荷速報の比較実験](experiments/shipments/README.md)を追加（#64〜#67）。V17で新規出荷をOutboxに記録。検証時にKafkaで順不同・重複・中断再送を再現し、BeamとFlinkで出荷ファイルと比較する。検証用DBとトピックを実行ごとに保持する。
+
 - [月締めと再開](docs/development/closing.md)を追加（#57〜#60）。Flyway V12〜V16で仕訳の固定、日次集計、照合と承認履歴を保存。経理と管理者で確定月のCSVを取得できる。[実装PR #62](https://github.com/watanabe-1/enterprise-flow-lab/pull/62)と[移行レビュー](docs/requirements/phase-4-review.md)を参照。
 
 - [物流から会計まで](docs/development/accounting.md)を追加。V11で単価・仕訳・消込と集計ビューを作成。単価なしの旧取引を数量演習として保持する（#28、#50〜#53）。[実装PR #55](https://github.com/watanabe-1/enterprise-flow-lab/pull/55)と[移行レビュー](docs/requirements/phase-3-review.md)を参照。

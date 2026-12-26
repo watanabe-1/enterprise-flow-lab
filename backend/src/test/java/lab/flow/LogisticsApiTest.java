@@ -372,6 +372,18 @@ class LogisticsApiTest {
     var command = operation("SHIP", so);
     String gi = post("warehouse", command, 200);
     assertThat(post("warehouse", command, 200)).isEqualTo(gi);
+    assertThat(
+      db.queryForObject(
+        """
+        SELECT count(*) FROM shipment_outbox o JOIN logistics_doc d ON d.number=o.shipment
+        JOIN logistics_event e ON e.id=o.event_id
+        WHERE o.shipment=? AND o.quantity=d.quantity AND o.published_at IS NULL
+        AND (o.business_date,o.occurred_at,o.warehouse,o.sku)=(e.business_date,e.occurred_at,d.warehouse,d.sku)
+        """,
+        Integer.class,
+        gi
+      )
+    ).isOne();
     post("warehouse", operation("SHIP", so), 409);
     post("sales", operation("CANCEL", so), 409);
     return gi;
@@ -1201,8 +1213,14 @@ class LogisticsApiTest {
       balance(0, 0, 0, 1);
       assertThat(status(so)).isEqualTo("PACKED");
       assertThat(amount("SALE")).isZero();
+      assertThat(
+        db.queryForObject("SELECT count(*) FROM shipment_outbox WHERE sku=?", Integer.class, id)
+      ).isZero();
       post("warehouse", cmd, 200);
       post("warehouse", cmd, 200);
+      assertThat(
+        db.queryForObject("SELECT count(*) FROM shipment_outbox WHERE sku=?", Integer.class, id)
+      ).isOne();
       assertThat(amount("SALE")).isEqualTo(90);
       assertThat(amount("ISSUE")).isEqualTo(70);
     } finally {

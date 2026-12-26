@@ -42,6 +42,7 @@ function integration() {
   script("catalog-proof");
   script("browser");
   script("closing");
+  script("shipments");
 }
 
 const command = process.argv[2] ?? "all";
@@ -54,4 +55,4 @@ if (command !== "fast") script("auth-init");
 if (command === "all" || command === "integration") integration();
 if (command === "all" || command === "images") script("security", "images");
 if (command === "logs") compose("logs", "--tail", "100");
-if (command === "down") compose("down");
+if (command === "down") compose("--profile", "stream", "down");
