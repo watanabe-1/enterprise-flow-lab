@@ -45,7 +45,7 @@ node scripts/smoke.mjs
 
 [欠品報告から再引当・差異承認までの操作手順](docs/development/stock-counts.md)と[Phase 2.5 在庫差異・棚卸・物流例外処理](docs/requirements/phase-2-5-goal.md)。[移行レビュー](docs/requirements/phase-2-5-review.md)で紛失と誤格納の数量差とPhase 3の開始条件を確認できる。
 
-[物流から試算表までの操作](docs/development/accounting.md) → [Phase 3の目標と完了条件](docs/requirements/phase-3-goal.md) → [計上方針](docs/accounting/posting.md)。
+[物流から試算表までの操作](docs/development/accounting.md) → [Phase 3の目標と完了条件](docs/requirements/phase-3-goal.md) → [計上方針](docs/accounting/posting.md) → [Phase 3移行レビュー](docs/requirements/phase-3-review.md)。
 
 ## リポジトリ
 

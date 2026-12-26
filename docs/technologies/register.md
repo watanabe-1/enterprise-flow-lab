@@ -93,9 +93,9 @@
 |冪等性|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
 |データ整合性|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
 |正規化|DB|二重引当と更新競合の防止|高|予定|2|在庫更新|未記録|未着手|未検証|[P2](../curriculum/guide.md#p2)|
-|複式簿記|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[照合条件](../requirements/phase-3-goal.md)|[実習](../development/accounting.md)|
-|移動平均法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[照合条件](../requirements/phase-3-goal.md)|[実習](../development/accounting.md)|
-|個別法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[照合条件](../requirements/phase-3-goal.md)|[実習](../development/accounting.md)|
+|複式簿記|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
+|移動平均法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
+|個別法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
 |Spring Batch|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
 |CSV|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
 |並列処理|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
