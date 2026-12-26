@@ -33,6 +33,7 @@ export default async function Catalog({
       <header>
         <div>
           <strong>Enterprise Flow Lab</strong>
+          {(accounting || admin) && <a href="/closing">月締め</a>}
           {accounting && <a href="/accounting">会計と決済</a>}
           {logistics && <a href="/logistics">入出庫と在庫</a>}
           {purchasing && <a href="/requests">発注申請</a>}

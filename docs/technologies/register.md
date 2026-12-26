@@ -96,8 +96,8 @@
 |複式簿記|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
 |移動平均法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
 |個別法|会計|伝票と元帳の突合|高|採用|3|仕訳生成|未記録|使用中|[実測結果](../requirements/phase-3-review.md)|[実習](../development/accounting.md)|
-|Spring Batch|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
-|CSV|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
+|Spring Batch|バッチ|日次集計の再開と出力|中|採用|4|月次・日次集計|未記録|使用中|[検証条件](../requirements/phase-4-goal.md)|[実習](../curriculum/closing.md)|
+|CSV|バッチ|日次集計の再開と出力|中|採用|4|月次・日次集計|未記録|使用中|[検証条件](../requirements/phase-4-goal.md)|[実習](../curriculum/closing.md)|
 |並列処理|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
 |オブジェクトストレージ|バッチ|締めの再開とファイル取込|中|予定|4|月次・日次集計|未記録|未着手|未検証|[P4](../curriculum/guide.md#p4)|
 |NestJS|連携|集約APIの費用対効果|中|検証|5|受注照会|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|

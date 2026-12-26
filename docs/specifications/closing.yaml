@@ -1,0 +1,90 @@
+openapi: 3.1.1
+info: { title: 月締め, version: 1.0.0 }
+security: [{ bearer: [] }]
+paths:
+  /api/closing:
+    get:
+      summary: 経理と管理者が集計結果と要対応事項を確認
+      parameters:
+        - name: month
+          in: query
+          schema: { $ref: "#/components/schemas/Month" }
+      responses:
+        "200":
+          description: 未指定は次の終了月、なければ直近の集計月。どちらもなければ月は空文字
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [login, closed, next, months, month]
+                properties:
+                  login: { type: string }
+                  closed: { type: string }
+                  next: { type: string }
+                  months: { type: array, items: { $ref: "#/components/schemas/Month" } }
+                  month: { type: string }
+                  state: { enum: [NEW, RUNNING, FAILED, REVIEW, CLOSED] }
+                  canRun: { type: boolean }
+                  canClose: { type: boolean }
+                  attempts: { $ref: "#/components/schemas/Rows" }
+                  approval: { $ref: "#/components/schemas/Rows" }
+                  days: { $ref: "#/components/schemas/Rows" }
+                  trial: { $ref: "#/components/schemas/Rows" }
+                  openItems: { $ref: "#/components/schemas/Rows" }
+                  stock: { $ref: "#/components/schemas/Rows" }
+                  problems: { $ref: "#/components/schemas/Rows" }
+        "400": { description: 対象外の月 }
+        "401": { description: 未認証 }
+        "403": { description: 権限不足 }
+    post:
+      summary: 経理が実行または再開し、別人の管理者が確定
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month, action]
+              properties:
+                month: { $ref: "#/components/schemas/Month" }
+                action: { enum: [RUN, CLOSE] }
+      responses:
+        "200":
+          description: 対象月と処理後の状態。完了済みの再送を含む
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [month, state]
+                properties:
+                  month: { $ref: "#/components/schemas/Month" }
+                  state: { enum: [REVIEW, CLOSED] }
+        "400": { description: 月形式または操作が不正 }
+        "401": { description: 未認証 }
+        "403": { description: 操作権限不足 }
+        "409": { description: 競合、対象月違い、未完了、自己承認または差異 }
+        "500": { description: 障害。履歴を確認して同じ対象月を再送 }
+  /api/closing/{month}/csv:
+    get:
+      summary: 確定済みで差異のない月のCSV
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Month" }
+      responses:
+        "200":
+          description: 日別集計と試算表
+          content:
+            text/csv:
+              schema: { type: string }
+        "400": { description: 月形式が不正 }
+        "401": { description: 未認証 }
+        "403": { description: 権限不足 }
+        "409": { description: 未確定または差異 }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Month: { type: string, pattern: '^[1-9][0-9]{3}-(0[1-9]|1[0-2])$' }
+    Rows: { type: array, items: { type: object } }

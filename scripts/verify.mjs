@@ -41,6 +41,7 @@ function integration() {
   compose("exec", "-T", "frontend", "bun", "audit", "--audit-level=high");
   script("catalog-proof");
   script("browser");
+  script("closing");
 }
 
 const command = process.argv[2] ?? "all";
