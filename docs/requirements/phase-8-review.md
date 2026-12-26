@@ -1,6 +1,8 @@
 # Phase 8 移行レビュー
 
-[目標](phase-8-goal.md)に沿い、配備前の拒否と配備後の旧版復元を実測した。Phase 9への移行は[判定課題 #89](https://github.com/watanabe-1/enterprise-flow-lab/issues/89)で必須CIを確認して決める。本人は[専用kindでの判定と自動復元](../adr/0021-delivery.md)を選択した。以下の試験条件はAIが設定した。
+**Phase 9「性能と耐障害性を測る」の実習を開始できる。** [目標](phase-8-goal.md)の配備前拒否と配備後の自動復元を実測し、旧版で倉庫照会を再開できた。[判定課題 #89](https://github.com/watanabe-1/enterprise-flow-lab/issues/89)で[実装PR #90](https://github.com/watanabe-1/enterprise-flow-lab/pull/90)、[必須CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/51945422969)、[統合コミット](https://github.com/watanabe-1/enterprise-flow-lab/commit/59922bfea31fd5aad65fb2168c637b5ebf563ea9)を確認した。
+
+本人は[専用kindでの判定と自動復元](../adr/0021-delivery.md)を選択した。AIが試験条件の設定、実装、検証、差分レビューと教材更新を担当。共通検査はローカルとCIで実施した。専用ノードへの配備試験は下記の作業コミットでローカル実施し、その後の文書変更とSquashマージを経たため、統合コミットのイメージIDとは区別する。
 
 ## 2026年12月26日の実測
 
@@ -27,6 +29,8 @@
 |#88 業務再開|再認証、SQL・API・HTMLで初期5商品、未認証401、倉庫登録403を確認。Chromeでログインと再読込、参照専用表示を確認。実習前後のDB識別子と26表の照合値が一致|
 
 [復旧手順](../../experiments/delivery/README.md#復元できないとき)に従い、復元自体が失敗したら倉庫の更新を保留する。強制終了からの自動再開、並行配備、DBを変更するリリース、複数ノードでの保証は対象外。今回の実測はGitHub Actionsから配備せず、専用kindで実施した。
+
+専用ノードは旧版への復元を再確認した後、データを保持して停止した。終了コード130、OOMKilledはfalse。[前段の確認事項](phase-7-review.md#専用ノードを停止して再開する)として次回のノード更新時に再確認する。通常環境はSQL・API・HTMLの5商品、401・403と照会前後の26表一致を再確認した。
 
 ## リスクと再確認
 
