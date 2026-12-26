@@ -49,7 +49,7 @@ node scripts/smoke.mjs
 
 [Phase 4の目標](docs/requirements/phase-4-goal.md) → [月締めの操作と障害対応](docs/development/closing.md) → [日次集計の検証シナリオ](docs/curriculum/closing.md) → [Phase 4移行レビュー](docs/requirements/phase-4-review.md)。
 
-[Phase 5の目標](docs/requirements/phase-5-goal.md) → [出荷速報の予測欄](docs/curriculum/shipment-stream.md) → [KafkaとBeam・Flinkの比較実験](experiments/shipments/README.md)。
+[Phase 5の目標](docs/requirements/phase-5-goal.md) → [出荷速報の予測欄](docs/curriculum/shipment-stream.md) → [KafkaとBeam・Flinkの比較実験](experiments/shipments/README.md) → [Phase 5移行レビュー](docs/requirements/phase-5-review.md)。
 
 ## リポジトリ
 
