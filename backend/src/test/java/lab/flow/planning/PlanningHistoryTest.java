@@ -64,6 +64,33 @@ class PlanningHistoryTest {
   }
 
   @Test
+  void separateWarehousesAndEmptyDenominator() {
+    load("planning");
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,partner_id,actor,warehouse,bin,sku,quantity,state)
+      VALUES ('PLAN-W','ORDER','HAZUKI','purchasing','W01','B-01','PLAN-LAB',3,'OPEN')
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      VALUES ('purchasing','ORDER',gen_random_uuid(),'{}','PLAN-W','OPEN','2024-03-31','2024-03-31 09:00+09',
+      'W01','B-01','PLAN-LAB','',0,0,0,0)
+      """
+    );
+    var rows = history.through(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 4, 28));
+    var policy = new Replenishment.Policy(7, 3, 7);
+    var east = Replenishment.calculate(rows.get(new Key("E01", "PLAN-LAB")), policy);
+    var west = Replenishment.calculate(rows.get(new Key("W01", "PLAN-LAB")), policy);
+    assertThat(east.forecast().proposal()).isEqualTo(14);
+    assertThat(west.position()).isEqualTo(3);
+    assertThat(west.turns()).isNull();
+    assertThat(west.forecast().proposal()).isZero();
+  }
+
+  @Test
   void replayAcrossMidnight() {
     load("closing");
     load("shipments");
