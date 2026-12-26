@@ -6,7 +6,11 @@ export async function POST(request: NextRequest) {
   const token = request.cookies.get("flow")?.value;
   if (!token) return new Response(null, { status: 401 });
   const data = await request.json().catch(() => null);
-  if (!data || !["partners", "shelves", "logistics"].includes(data.path) || !data.input)
+  if (
+    !data ||
+    !["partners", "shelves", "logistics", "accounting"].includes(data.path) ||
+    !data.input
+  )
     return new Response(null, { status: 400 });
   const base = (process.env.API_URL ?? "http://localhost:8080") + "/api/";
   const headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };

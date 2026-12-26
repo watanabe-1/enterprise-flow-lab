@@ -1,6 +1,6 @@
 # 物流と会計の設計
 
-[手計算と異常例](../accounting/posting.md)・[設計判断](../adr/0016-accounting.md)を参照。単価ありの発注・受注を対象とし、仕訳の消去や直接入力は提供しない。
+[OpenAPI](accounting.yaml)・[手計算と異常例](../accounting/posting.md)・[設計判断](../adr/0016-accounting.md)を参照。単価ありの発注・受注を対象とし、仕訳の消去や直接入力は提供しない。
 
 ~~~mermaid
 erDiagram
@@ -40,6 +40,10 @@ sequenceDiagram
 
 ## 決済の記録と照会
 
-POST /api/accounting の COLLECT と PAY は document（GIまたはGR）、amount（正の整数円）、key（UUID）を使う。REVERSE は original（元決済ID）とkeyだけを指定する。決済の一意性は利用者とキー、反対仕訳は元決済IDで保証する。入力不正400、未認証401、権限不足403、超過・資金不足・締済・内容相違・重複訂正409、保存障害500。通信結果不明時は同内容で再送する。
+POST /api/accounting の COLLECT と PAY は document（GIまたはGR）、amount（正の整数円を表す10進文字列）、key（UUID）を使う。REVERSE は original（元決済ID）とkeyだけを指定する。決済の一意性は利用者とキー、反対仕訳は元決済IDで保証する。入力不正400、未認証401、権限不足403、超過・資金不足・締済・内容相違・重複訂正409、保存障害500。通信結果不明時は同内容で再送する。
 
 GET /api/accounting は同じ読取時点で仕訳、試算、取引先別明細、評価、決済履歴を返す。残高は借方正の整数を文字列で返す。BSは商品・普通預金・売掛金と買掛金・返金債務・利益を比較。PLは売上から原価と減耗を引き棚卸益を加算。営業CFは取消を含む入金純額から支払純額を引き、預金残高と比較する。
+
+## 保存項目と制約
+
+[V11](../../backend/src/main/resources/db/migration/V11__accounting.sql)で既存伝票を変更せずに追加する。accounting_mode はSKU単位、trade_price は伝票番号単位で一意。journal は記録番号、物流実績IDまたは決済IDの一方、種別、業務日、担当、伝票、取引先、SKU・個体、借方、貸方、金額と符号付き所有数を持つ。科目は ledger_account に限定し、同一科目間の仕訳と0以下の金額を拒否する。settlement は依頼者・キーと訂正元を一意にする。accounting_period は単一行とし、初期締済日は1970年1月1日。stock_value は原価と所有数、open_items は未決済額と返金債務、account_balances は借方正の科目残高を返す。

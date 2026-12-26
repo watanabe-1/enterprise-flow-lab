@@ -1315,7 +1315,7 @@ class LogisticsApiTest {
   }
 
   Map<String, Object> money(String action, String doc, int amount) {
-    return operation(action, null, "document", doc, "amount", amount);
+    return operation(action, null, "document", doc, "amount", String.valueOf(amount));
   }
 
   @Test
@@ -1334,9 +1334,14 @@ class LogisticsApiTest {
       call("admin", "accounting", null, 403);
       call("warehouse", "accounting", cash, 403);
       call("accounting", "accounting", money("PAY", first, 1), 409);
+      var invalid = money("COLLECT", gi, 1);
+      for (String bad : List.of("0", "1.2", "-2", "1e3", "9223372036854775808")) {
+        invalid.put("amount", bad);
+        call("accounting", "accounting", invalid, 400);
+      }
       long collected = payment(cash);
       assertThat(payment(cash)).isEqualTo(collected);
-      cash.put("amount", 5000);
+      cash.put("amount", "5000");
       call("accounting", "accounting", cash, 409);
       payment(money("PAY", first, 6000));
       long paid = payment(money("PAY", second, 1000));
@@ -1397,6 +1402,85 @@ class LogisticsApiTest {
       assertThat(amount("REFUND_OFFSET")).isEqualTo(70);
     } finally {
       cleanup();
+    }
+  }
+
+  @Test
+  void legacyAndUnpricedMovements() throws Exception {
+    product(false);
+    try {
+      String po = order(1);
+      store(receive(po, 1));
+      var priced = operation(
+        "SALE",
+        null,
+        "warehouse",
+        "E01",
+        "bin",
+        "A-01",
+        "sku",
+        id,
+        "quantity",
+        1,
+        "partner",
+        "HOKA",
+        "unitPrice",
+        100
+      );
+      post("sales", priced, 409);
+      priced.put("unitPrice", 0);
+      post("sales", priced, 400);
+      priced.put("unitPrice", 100000001);
+      post("sales", priced, 400);
+      priced.put("unitPrice", 1.5);
+      post("sales", priced, 400);
+      assertThat(amount("PURCHASE")).isZero();
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void shortageDoesNotPost() throws Exception {
+    product(false);
+    try {
+      extraShelf();
+      String po = pricedOrder(1, 200);
+      var first = receive(po, 1);
+      assertThat(amount("PURCHASE")).isZero();
+      store(first);
+      String second = request(1);
+      call("approver", "purchase-requests/" + second + "/approve", Map.of(), 200);
+      post(
+        "purchasing",
+        operation(
+          "ORDER",
+          second,
+          "partner",
+          "HAZUKI",
+          "warehouse",
+          "E01",
+          "bin",
+          id,
+          "unitPrice",
+          200
+        ),
+        200
+      );
+      store(receive(second, 1));
+      String so = pricedSale(1, 300, "");
+      reserve(so);
+      var no = issue(so);
+      countAction("sales", operation("REASSIGN", so, "bin", id), 200);
+      assertThat(
+        db.queryForObject("SELECT count(*) FROM journal WHERE sku=?", Integer.class, id)
+      ).isEqualTo(2);
+      assertThat(amount("PURCHASE")).isEqualTo(400);
+      assertThat(status(no)).isEqualTo("FROZEN");
+      ship(so);
+      assertThat(amount("ISSUE")).isEqualTo(200);
+    } finally {
+      dispose();
     }
   }
 }

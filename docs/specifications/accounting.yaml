@@ -1,0 +1,144 @@
+openapi: 3.1.1
+info: {title: 会計と決済, version: "1.0"}
+security: [{bearer: []}]
+paths:
+  /api/accounting:
+    get:
+      operationId: accountingBoard
+      responses:
+        '200':
+          description: 経理の全期間帳簿。金額と集計数量は整数文字列
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [login, closed, reports, accounts, items, stock, payments, journal]
+                properties:
+                  login: {type: string}
+                  closed: {type: string, format: date}
+                  reports: {$ref: '#/components/schemas/Reports'}
+                  accounts: {type: array, items: {$ref: '#/components/schemas/Account'}}
+                  items: {type: array, items: {$ref: '#/components/schemas/Item'}}
+                  stock: {type: array, items: {$ref: '#/components/schemas/Stock'}}
+                  payments: {type: array, items: {$ref: '#/components/schemas/Settlement'}}
+                  journal: {type: array, items: {$ref: '#/components/schemas/Journal'}}
+        '401': {description: 未認証}
+        '403': {description: 経理権限なし}
+        '500': {description: 取得失敗}
+    post:
+      operationId: settle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [key, action, document, amount]
+                  properties:
+                    key: {type: string, format: uuid}
+                    action: {enum: [COLLECT, PAY]}
+                    document: {type: string}
+                    amount: {type: string, pattern: '^[1-9][0-9]{0,18}$', description: 最大9223372036854775807円}
+                - type: object
+                  additionalProperties: false
+                  required: [key, action, original]
+                  properties:
+                    key: {type: string, format: uuid}
+                    action: {const: REVERSE}
+                    original: {type: integer, format: int64}
+      responses:
+        '200':
+          description: 初回または同じ依頼への応答
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {description: 入力不正}
+        '401': {description: 未認証}
+        '403': {description: 経理権限なし}
+        '409': {description: 残高不足・重複・締済・内容不一致}
+        '500': {description: 保存失敗}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Payment:
+      type: object
+      required: [id, action, document, amount, original]
+      properties:
+        id: {"type":"integer"}
+        action: {"type":"string"}
+        document: {"type":"string"}
+        amount: {"type":"integer"}
+        original: {"type":["integer","null"]}
+    Reports:
+      type: object
+      required: [debit, credit, assets, liabilities, gross, profit, receipts, payments, cash]
+      properties:
+        debit: {"type":"string"}
+        credit: {"type":"string"}
+        assets: {"type":"string"}
+        liabilities: {"type":"string"}
+        gross: {"type":"string"}
+        profit: {"type":"string"}
+        receipts: {"type":"string"}
+        payments: {"type":"string"}
+        cash: {"type":"string"}
+    Account:
+      type: object
+      required: [code, name, balance]
+      properties:
+        code: {"type":"string"}
+        name: {"type":"string"}
+        balance: {"type":"string"}
+    Item:
+      type: object
+      required: [document, partner, sku, account, outstanding, refund]
+      properties:
+        document: {"type":"string"}
+        partner: {"type":"string"}
+        sku: {"type":"string"}
+        account: {"type":"string"}
+        outstanding: {"type":"string"}
+        refund: {"type":"string"}
+    Stock:
+      type: object
+      required: [sku, serial, quantity, valuation]
+      properties:
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        quantity: {"type":"string"}
+        valuation: {"type":"string"}
+    Settlement:
+      type: object
+      required: [id, document, business_date, amount, action, original, reversed_by]
+      properties:
+        id: {"type":"integer"}
+        document: {"type":"string"}
+        business_date: {"type":"string"}
+        amount: {"type":"string"}
+        action: {"type":"string"}
+        original: {"type":["integer","null"]}
+        reversed_by: {"type":["integer","null"]}
+    Journal:
+      type: object
+      required: [id, business_date, kind, debit, credit, amount, document, actor, event_id, settlement_id, sku, serial, number, source, cause, original, approved_by]
+      properties:
+        id: {"type":"integer"}
+        business_date: {"type":"string"}
+        kind: {"type":"string"}
+        debit: {"type":"string"}
+        credit: {"type":"string"}
+        amount: {"type":"string"}
+        document: {"type":"string"}
+        actor: {"type":"string"}
+        event_id: {"type":["integer","null"]}
+        settlement_id: {"type":["integer","null"]}
+        sku: {"type":"string"}
+        serial: {"type":"string"}
+        number: {"type":["string","null"]}
+        source: {"type":["string","null"]}
+        cause: {"type":["string","null"]}
+        original: {"type":["string","null"]}
+        approved_by: {"type":["string","null"]}

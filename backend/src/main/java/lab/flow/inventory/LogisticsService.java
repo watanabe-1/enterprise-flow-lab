@@ -265,7 +265,12 @@ class LogisticsService {
 
   @Transactional
   public Result execute(Command c, String login) {
-    valid(c.unitPrice()==null || (c.unitPrice().scale()<=0 && c.unitPrice().signum()>0 && c.unitPrice().compareTo(java.math.BigDecimal.valueOf(100000000L))<=0));
+    valid(
+      c.unitPrice() == null ||
+        (c.unitPrice().scale() <= 0 &&
+          c.unitPrice().signum() > 0 &&
+          c.unitPrice().compareTo(java.math.BigDecimal.valueOf(100000000L)) <= 0)
+    );
     valid(c.key() != null && has(c.action()));
     boolean newLine = Set.of("SALE", "ADJUST").contains(c.action());
     boolean placed = newLine || c.action().equals("ORDER");
@@ -517,7 +522,7 @@ class LogisticsService {
       line.serial(),
       line.partner(),
       line.quantity(),
-      c.unitPrice()==null?null:c.unitPrice().longValueExact(),
+      c.unitPrice() == null ? null : c.unitPrice().longValueExact(),
       date,
       login
     );

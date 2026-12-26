@@ -73,3 +73,10 @@ assert.equal(json(counts.requestBody).schema.$ref, "#/components/schemas/CountCo
 assert.equal(logistics.components.schemas.CountCommand.properties.bins.minItems, 2);
 assert.ok(logistics.components.schemas.Board.required.includes("counts"));
 assert.ok(logistics.components.schemas.Stock.required.includes("sellable"));
+const accounting = YAML.parse(await Bun.file("docs/specifications/accounting.yaml").text());
+checkRefs(accounting);
+const [payment, reverse] = json(accounting.paths["/api/accounting"].post.requestBody).schema.oneOf;
+assert.deepEqual(payment.properties.action.enum, ["COLLECT", "PAY"]);
+assert.equal(reverse.properties.action.const, "REVERSE");
+assert.equal(logistics.components.schemas.Command.properties.unitPrice.maximum, 100000000);
+console.log("Verified accounting operations and references");

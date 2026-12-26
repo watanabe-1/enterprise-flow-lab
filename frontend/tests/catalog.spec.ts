@@ -39,7 +39,7 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
-async function exercisePurchase(browser: Browser, sku: string) {
+async function exercisePurchase(browser: Browser, sku: string, priced = false) {
   async function open(login: string, password: string) {
     const page = await browser.newPage();
     page.setDefaultTimeout(15000);
@@ -50,7 +50,12 @@ async function exercisePurchase(browser: Browser, sku: string) {
     await page.locator("#kc-login").click();
     await page
       .getByRole("link", {
-        name: ["warehouse", "sales", "admin"].includes(login) ? "入出庫と在庫" : "発注申請",
+        name:
+          login === "accounting"
+            ? "会計と決済"
+            : ["warehouse", "sales", "admin"].includes(login)
+              ? "入出庫と在庫"
+              : "発注申請",
       })
       .click();
     return page;
@@ -101,6 +106,7 @@ async function exercisePurchase(browser: Browser, sku: string) {
   await expect(row).toContainText("承認済み");
   await applicant.goto("http://frontend:3000/logistics");
   await applicant.getByLabel("申請番号").selectOption(number);
+  if (priced) await applicant.getByLabel("仕入単価").fill("1000");
   await applicant.getByRole("button", { name: "発注確定" }).click();
   await expect(applicant.getByRole("status")).toContainText("発注済み");
   await applicant.close();
@@ -133,7 +139,7 @@ async function exercisePurchase(browser: Browser, sku: string) {
     const po = doc(warehouse, number);
     await po.getByLabel("数量").fill(String(qty));
     await po.getByRole("button", { name: "入荷" }).click();
-    if (qty === 6) {
+    if (qty === 6 && !priced) {
       await expect(warehouse.getByRole("main").getByRole("alert")).toContainText("通信結果");
       await warehouse.reload();
       await expect(po).toContainText("未入荷 10");
@@ -175,7 +181,8 @@ async function exercisePurchase(browser: Browser, sku: string) {
     await expect(doc(sales, no)).toContainText("受注済み");
     return no;
   };
-  const first = await sell(9);
+  if (priced) await sales.getByLabel("販売単価").fill("1500");
+  const first = await sell(priced ? 6 : 9);
   await doc(sales, first).getByRole("button", { name: "引当" }).click();
   await expect(doc(sales, first)).toContainText("引当済み");
   const ship = async (no: string) => {
@@ -188,6 +195,75 @@ async function exercisePurchase(browser: Browser, sku: string) {
     await expect(order).toContainText("出荷済み");
   };
   await ship(first);
+  if (priced) {
+    await check(4, 0, 4);
+    const books = await open("accounting", process.env.LOGIN_ACCOUNTING!);
+    await expect(books.getByRole("heading", { name: "会計と決済" })).toBeVisible();
+    const journal = books.getByRole("table", { name: "仕訳帳" });
+    await expect(journal.locator("tbody tr")).toHaveCount(4);
+    const entry = (value: string) =>
+      books.getByRole("article").filter({ hasText: value }).filter({ hasText: sku });
+    const settle = async (
+      row: ReturnType<typeof entry>,
+      amount: string,
+      button: string,
+      abort = false,
+    ) => {
+      await row.getByLabel("消込額").fill(amount);
+      if (abort)
+        await books.route(
+          "**/logistics/operations",
+          async (route) => {
+            expect((await route.fetch()).status()).toBe(200);
+            await route.abort();
+          },
+          { times: 1 },
+        );
+      books.once("dialog", (d) => d.accept());
+      await row.getByRole("button", { name: button, exact: true }).click();
+      if (abort) {
+        await expect(books.getByRole("main").getByRole("alert")).toContainText("処理結果");
+        await books.reload();
+        await books.getByRole("button", { name: "同じ依頼を再送" }).click();
+      }
+      await expect(books.getByRole("status")).toContainText(button + "を記録");
+    };
+    await settle(entry("売掛金"), "9000", "入金", true);
+    await expect(entry("売掛金")).toContainText("残 0 円");
+    await settle(entry("買掛金 残 6,000"), "6000", "支払");
+    await expect(entry("買掛金 残 0")).toHaveCount(1);
+    await settle(entry("買掛金 残 4,000"), "1000", "支払");
+    await expect(entry("買掛金 残 3,000")).toHaveCount(1);
+    await expect(books.getByRole("table", { name: "残高試算表" }).locator("tfoot td")).toHaveText([
+      "12,000",
+      "12,000",
+    ]);
+    await expect(books.getByRole("table", { name: "在庫評価" }).locator("tbody td")).toHaveText([
+      sku,
+      "4",
+      "4,000",
+    ]);
+    await expect(books.locator(".summary section").nth(0).locator("b")).toHaveText([
+      "6,000",
+      "3,000",
+      "3,000",
+    ]);
+    await expect(books.locator(".summary section").nth(1).locator("b")).toHaveText([
+      "9,000",
+      "3,000",
+      "3,000",
+    ]);
+    await expect(books.locator(".summary section").nth(2).locator("b")).toHaveText([
+      "9,000",
+      "7,000",
+      "2,000",
+    ]);
+    await expect(journal.locator("tbody tr")).toHaveCount(7);
+    await books.getByRole("combobox", { name: "科目" }).selectOption("BANK");
+    await expect(journal.locator("tbody tr")).toHaveCount(3);
+    await Promise.all([books.close(), sales.close(), warehouse.close()]);
+    return;
+  }
   await check(1, 0, 1);
   const a = await sell(1),
     b = await sell(1);
@@ -396,6 +472,14 @@ test("商品を登録・変更し、申請の再送・別人承認・履歴確�
   await expect(dialog).toContainText("廃止");
   await expect(button("名称を変更")).toHaveCount(0);
   await dialog.press("Escape");
+  const bookSku = "JPY-" + sku.slice(4);
+  await button("＋ 商品を登録").click();
+  await input.fill(bookSku);
+  await name.fill("会計実習用ケーブル");
+  await dialog.getByLabel("管理方法").selectOption("bulk");
+  await button("登録する").click();
+  await expect(dialog).toBeHidden();
+  await exercisePurchase(browser, bookSku, true);
   await button("ログアウト").click();
   await expect(page.getByRole("link", { name: "ログイン" })).toBeVisible();
 });

@@ -325,7 +325,7 @@ export default function Board(p: Info) {
             : response.status === 403
               ? "担当者と操作権限を確認してください。"
               : response.status === 409
-                ? "処理できません。凍結、重複、伝票状態、商品・取引先の有効性と残数を確認してください。"
+                ? "処理できません。凍結、重複、伝票状態、単価の有無、商品・取引先の有効性と残数を確認してください。"
                 : "入力した数量、個体番号、期間や伝票番号を確認してください。",
         );
       } else {
@@ -353,7 +353,8 @@ export default function Board(p: Info) {
         const [warehouse, bin] = String(value).split("/");
         input.warehouse = warehouse;
         input.bin = bin;
-      } else if (value !== "") input[key] = key === "quantity" ? Number(value) : String(value);
+      } else if (value !== "")
+        input[key] = ["quantity", "unitPrice"].includes(key) ? Number(value) : String(value);
     }
     if (d) input.ref = d.number;
     if (action === "RETURN" && d) {
@@ -449,6 +450,16 @@ export default function Board(p: Info) {
                 </select>
               </label>
               {partner(p.suppliers)}
+              <label>
+                仕入単価（円）
+                <input
+                  name="unitPrice"
+                  type="number"
+                  min={1}
+                  max={100000000}
+                  placeholder="空欄は数量演習"
+                />
+              </label>
               {location}
               <button className="primary">発注確定</button>
             </form>
@@ -459,6 +470,16 @@ export default function Board(p: Info) {
             <h2>受注登録</h2>
             <form onSubmit={(e) => submit(e, "SALE")}>
               {partner(p.customers)}
+              <label>
+                販売単価（円）
+                <input
+                  name="unitPrice"
+                  type="number"
+                  min={1}
+                  max={100000000}
+                  placeholder="空欄は数量演習"
+                />
+              </label>
               {location}
               <label>
                 商品
@@ -516,6 +537,11 @@ export default function Board(p: Info) {
               </tbody>
             </table>
           </section>
+        )}
+        {(p.purchasing || p.sales) && (
+          <p>
+            初回の発注・受注でSKUの方式が決まります。会計実習は毎回単価を入力し、従来の数量演習は空欄にしてください。
+          </p>
         )}
         {(p.warehouse || p.admin) && <Counts {...p} send={sendCount} />}
         <section>

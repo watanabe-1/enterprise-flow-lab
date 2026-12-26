@@ -22,7 +22,7 @@ class Accounts {
     this.ledger = ledger;
   }
 
-  record Command(UUID key, String action, String document, BigDecimal amount, Long original) {}
+  record Command(UUID key, String action, String document, String amount, Long original) {}
 
   record Payment(long id, String action, String document, long amount, Long original) {}
 
@@ -73,9 +73,8 @@ class Accounts {
             cmd.document() != null &&
             !cmd.document().isBlank() &&
             cmd.amount() != null &&
-            cmd.amount().signum() > 0 &&
-            cmd.amount().scale() <= 0 &&
-            cmd.amount().compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) <= 0
+            cmd.amount().matches("[1-9][0-9]{0,18}") &&
+            new BigDecimal(cmd.amount()).compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) <= 0
     );
     db.queryForObject(
       "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
@@ -89,7 +88,7 @@ class Accounts {
         cmd.action().equals(p.action()) &&
           (reverse
             ? cmd.original().equals(p.original())
-            : cmd.document().equals(p.document()) && cmd.amount().longValueExact() == p.amount())
+            : cmd.document().equals(p.document()) && Long.parseLong(cmd.amount()) == p.amount())
       );
       return p;
     }
@@ -109,7 +108,7 @@ class Accounts {
       doc = old.document();
       amount = old.amount();
       incoming = old.action().equals("PAY");
-    } else amount = cmd.amount().longValueExact();
+    } else amount = Long.parseLong(cmd.amount());
     Item item = ledger.item(doc);
     if (!reverse) require(
       item.account().equals(incoming ? "AR" : "AP") && amount <= item.outstanding()
