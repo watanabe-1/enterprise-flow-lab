@@ -9,7 +9,7 @@
 |全検査| `node scripts/verify.mjs` |下記のfast、integration、imagesが順に成功|
 |静的検査・単体| `node scripts/verify.mjs fast` |固定依存を取得し、整形・文書・Git規約・Actions・画面単体・型・秘密情報を確認|
 |結合・E2E| `node scripts/verify.mjs integration` |開発イメージ構築、DB起動、Maven verify、画面ビルド、Bun監査、5件照合、Chromium操作に成功|
-|イメージ検査| `node scripts/verify.mjs images` |integration起動中にKeycloakを含む4イメージの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
+|イメージ検査| `node scripts/verify.mjs images` |integration起動中にKeycloak・Kafkaを含む5イメージの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
 |障害調査・終了| `node scripts/verify.mjs logs`、`node scripts/verify.mjs down` |検証用サービスだけを対象にする。ボリュームは維持|
 |整形・再検査| `node scripts/format.mjs --write`、`node scripts/format.mjs` |事前にfrontendでbun install --frozen-lockfile。再整形で差分なし|
 
@@ -62,3 +62,7 @@ V3からV4・V5を適用した時点で承認待ちと承認済みを各1件、�
 ## 月締めの照合
 
 [再開手順](closing.md)に従い、実HTTPで権限・競合・未計上・金額差異・締済期間を検証する。Chromiumで通常実行と日次明細の故障注入を別々に行い、再開前後の履歴、再出力、[一括計算](../../scripts/closing-check.sql)との一致を確認する。
+
+## 出荷速報の照合
+
+integrationの最後に[比較実験](../../experiments/shipments/README.md)を実行する。通常環境ではKafkaは不要。検証環境では実験ごとにDBとトピックを保持する。月締め前に作った4出荷を締めた後に配信し、隔離・遅着・再読込を経て、在庫、伝票、仕訳、締めの11表が変わらないことを検査する。

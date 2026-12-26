@@ -49,6 +49,8 @@ node scripts/smoke.mjs
 
 [Phase 4の目標](docs/requirements/phase-4-goal.md) → [月締めの操作と障害対応](docs/development/closing.md) → [日次集計の検証シナリオ](docs/curriculum/closing.md) → [Phase 4移行レビュー](docs/requirements/phase-4-review.md)。
 
+[Phase 5の目標](docs/requirements/phase-5-goal.md) → [出荷速報の予測欄](docs/curriculum/shipment-stream.md) → [KafkaとBeam・Flinkの比較実験](experiments/shipments/README.md)。
+
 ## リポジトリ
 
 |場所|内容|
@@ -58,9 +60,10 @@ node scripts/smoke.mjs
 |backend/src/test|実HTTP・PostgreSQL結合テスト|
 |compose.yaml、.devcontainer|通常起動と開発用ワークスペース|
 |scripts、.github/workflows|ローカル初期化、疎通確認、GitHub Actions|
+|experiments/shipments|ローカルの出荷速報と確定値の比較|
 |docs|業務、要件、仕様、設計判断、会計演習、技術と学習記録|
 
-バッチ、BFF、データパイプライン、インフラ、検証SQL、横断テスト、ベンチマーク、比較実験の独立ディレクトリは最初の成果物と一緒に追加する。
+バッチ、BFF、データパイプライン、インフラ、検証SQL、横断テスト、ベンチマーク、その他の比較実験の独立ディレクトリは最初の成果物と一緒に追加する。
 
 ## ライセンス
 

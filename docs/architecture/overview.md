@@ -52,3 +52,5 @@ erDiagram
 現行の申請と入出庫は[発注申請](../specifications/purchase-requests.md)と[物流の実装図](../specifications/logistics.md)を参照。[会計連携](../specifications/accounting.md)は単価ありのSKUを対象とする。分納ごとにイベントIDを発行し、元伝票行ID・操作者・業務日・記録時刻を保持。物は在庫履歴、情報は元伝票、金銭は仕訳と決済明細から同じイベントへ戻れるようにする。仕訳はイベントIDと仕訳種別で重複防止。取消は元を参照して反対仕訳にする。
 
 引当は利用可能数を超える数量の要求を条件付きUPDATEで拒否（要求数と同数なら許可）。複数行は倉庫・SKU順にロック。初期は在庫・伝票・仕訳を同期コミットし一部失敗なら全体を戻す。外部配信時に同一トランザクションでOutboxへ記録し、再送・重複排除を検証。独立配備や障害隔離の必要性が測定できた時にサービス分割と補償処理を再検討。
+
+[出荷速報](../specifications/shipment-stream.md)では新規出荷の配信待ちを同じ取引で保存する。Kafka、BeamとFlinkは[比較実験](../../experiments/shipments/README.md)に限り、通常業務にブローカー接続を要求しない。

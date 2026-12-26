@@ -51,7 +51,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
-    directory: /.devcontainer
+    directories: ["/.devcontainer", "/experiments/shipments/broker"]
     patterns: ["*"]
     multi-ecosystem-group: container-images
     ignore:
