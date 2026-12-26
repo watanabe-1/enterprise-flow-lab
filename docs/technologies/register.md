@@ -111,10 +111,10 @@
 |Apache Flink|データ|遅延イベントの集計と保管|中|検証|5|出荷速報|未記録|実験済み|[実測結果](../requirements/phase-5-review.md)|[実習](../curriculum/shipment-stream.md)|
 |Amazon S3|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
 |S3互換ストレージ|データ|遅延イベントの集計と保管|中|検証|5|在庫変動|未記録|未着手|未検証|[P5](../curriculum/guide.md#p5)|
-|CQRS|分析|同一DBで参照処理を分離|中|検証|6|需給計画|未記録|使用中|[計算条件](../specifications/replenishment.md)|[実習](../development/replenishment.md)|
-|需要予測|分析|補充判断と実績比較|中|検証|6|需給計画|未記録|使用中|[計算条件](../specifications/replenishment.md)|[実習](../development/replenishment.md)|
+|CQRS|分析|同一DBで参照処理を分離|中|検証|6|需給計画|未記録|使用中|[実測結果](../requirements/phase-6-review.md)|[実習](../development/replenishment.md)|
+|需要予測|分析|補充判断と実績比較|中|検証|6|需給計画|未記録|使用中|[実測結果](../requirements/phase-6-review.md)|[実習](../development/replenishment.md)|
 |ABC分析|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
-|KPI|分析|補充判断と実績比較|中|検証|6|需給計画|未記録|使用中|[計算条件](../specifications/replenishment.md)|[実習](../development/replenishment.md)|
+|KPI|分析|補充判断と実績比較|中|検証|6|需給計画|未記録|使用中|[実測結果](../requirements/phase-6-review.md)|[実習](../development/replenishment.md)|
 |S&OP|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
 |Linux|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
 |Bash|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
