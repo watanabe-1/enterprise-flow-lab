@@ -1,0 +1,131 @@
+package lab.flow.planning;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+import lab.flow.planning.PlanningHistory.Key;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@EnabledIfEnvironmentVariable(named = "CATALOG_WRITE_TESTS", matches = "true")
+@Transactional
+class PlanningHistoryTest {
+
+  @Autowired
+  PlanningHistory history;
+
+  @Autowired
+  JdbcTemplate db;
+
+  void load(String name) {
+    new ResourceDatabasePopulator(new ClassPathResource(name + ".sql")).execute(db.getDataSource());
+  }
+
+  @Test
+  void shortageAndReleaseFollowTheirOwnDays() {
+    load("planning");
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,actor,warehouse,bin,sku,quantity,state) VALUES
+      ('PLAN-B','SALE','sales','E01','A-01','PLAN-LAB',12,'HOLD'),
+      ('PLAN-C','COUNT','warehouse','E01','A-01','PLAN-LAB',12,'CLOSED'),
+      ('PLAN-D','SALE','sales','E01','A-01','PLAN-LAB',18,'HOLD')
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      SELECT 'warehouse',action,gen_random_uuid(),'{}',doc,state,d,d::timestamp AT TIME ZONE 'Asia/Tokyo',
+      'E01','A-01','PLAN-LAB','',0,0,delta,-delta FROM (VALUES
+      ('RESERVE','PLAN-D','HOLD','2024-04-23'::date,0),
+      ('RESERVE','PLAN-B','RESERVED','2024-04-24',-12),
+      ('SHORTAGE','PLAN-C','FROZEN','2024-04-25',12),
+      ('RESOLVE','PLAN-C','CLOSED','2024-04-29',0)) x(action,doc,state,d,delta)
+      """
+    );
+    var start = LocalDate.of(2024, 4, 1);
+    var key = new Key("E01", "PLAN-LAB");
+    var frozen = history.through(start, start.plusDays(27)).get(key);
+    assertThat(frozen.supply().sellable()).isZero();
+    assertThat(frozen.supply().blocked()).isEqualTo(12);
+    assertThat(frozen.days().get(22).holds()).isOne();
+    assertThat(frozen.days().get(24).shortages()).isOne();
+    assertThat(history.through(start, start.plusDays(28)).get(key).supply().sellable()).isEqualTo(
+      12
+    );
+  }
+
+  @Test
+  void replayAcrossMidnight() {
+    load("closing");
+    load("shipments");
+    var feb = LocalDate.of(2024, 2, 1);
+    var key = new Key("E01", "STREAM-LAB");
+    var before = history.through(feb, feb.plusDays(27)).get(key);
+    assertThat(before.days()).hasSize(28);
+    assertThat(before.days().getLast().shipped()).isEqualTo(5);
+    assertThat(before.supply().reserved()).isEqualTo(4);
+    assertThat(before.supply().sellable()).isZero();
+    assertThat(before.supply().isolated()).isZero();
+    var after = history.through(feb, feb.plusDays(28)).get(key);
+    assertThat(after.days().getLast().shipped()).isEqualTo(4);
+    assertThat(after.days().getLast().returned()).isOne();
+    assertThat(after.supply().isolated()).isOne();
+    assertThat(history.gross(feb, feb.plusDays(27)))
+      .containsEntry(new Key("E01", "CLOSE-LAB"), "3000")
+      .doesNotContainKey(key);
+    assertThat(history.shipments(feb.plusDays(28), feb.plusDays(28))).containsEntry(key, 4L);
+  }
+
+  @Test
+  void laterStateAndLaterTimestampsDoNotChangeHistory() {
+    load("planning");
+    var start = LocalDate.of(2024, 4, 1);
+    var key = new Key("E01", "PLAN-LAB");
+    var cutoff = start.plusDays(27);
+    var before = history.through(start, cutoff);
+    var plan = before.get(key);
+    assertThat(plan.days()).hasSize(28);
+    assertThat(
+      plan
+        .days()
+        .stream()
+        .mapToLong(d -> d.stock())
+        .sum()
+    ).isEqualTo(1120);
+    assertThat(plan.supply().sellable()).isEqualTo(12);
+    assertThat(plan.supply().inbound()).isEqualTo(8);
+    db.update("UPDATE logistics_doc SET state='RECEIVED',processed=76 WHERE number='PLAN-PO'");
+    db.update("UPDATE inventory_balance SET available=20 WHERE sku='PLAN-LAB'");
+    db.update("UPDATE product SET retired=true WHERE sku='PLAN-LAB'");
+    db.update(
+      """
+      INSERT INTO product_audit(sku,actor,operation,before_data,after_data,occurred_at)
+      VALUES ('PLAN-LAB','admin','RETIRE','{}','{}','2024-04-29 00:00+09')
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,source,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      SELECT 'warehouse','RECEIVE',gen_random_uuid(),'{}','PLAN-GR','PLAN-PO','WAITING',d,ts,
+      'E01','A-01','PLAN-LAB','',4,0,0,0 FROM (VALUES
+      ('2024-04-28'::date,'2024-04-29 00:00+09'::timestamptz),
+      ('2024-04-29','2024-04-28 23:59+09')) x(d,ts)
+      """
+    );
+    assertThat(history.through(start, cutoff)).isEqualTo(before);
+    var later = history.through(start, cutoff.plusDays(1)).get(key);
+    assertThat(later.retired()).isTrue();
+    assertThat(later.supply().inbound()).isZero();
+    assertThat(later.supply().waiting()).isEqualTo(8);
+  }
+}
