@@ -1,6 +1,8 @@
 # Phase 7 移行レビュー
 
-[目標](phase-7-goal.md)に従って、検証用Composeと専用kindで同じ版を再配備した。Phase 8への移行は[判定課題 #83](https://github.com/watanabe-1/enterprise-flow-lab/issues/83)で必須CIを確認して決める。
+**Phase 8「変更を安全に届ける」の実習を開始できる。** [目標](phase-7-goal.md)で定めた同じ版への入替、監視による再起動、倉庫の再認証と保存データの照合を確認した。再配備中に商品を照会できない時間があるため、倉庫は確認が終わるまで更新を見合わせる。
+
+[判定課題 #83](https://github.com/watanabe-1/enterprise-flow-lab/issues/83)で[実装PR #84](https://github.com/watanabe-1/enterprise-flow-lab/pull/84)、[統合コミット](https://github.com/watanabe-1/enterprise-flow-lab/commit/aad440ddbbd2626c2f4828e278efd890be756205)、[必須CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/51909252457)を照合した。差分レビューで、通常環境の起動や認可、Flywayに変更がなく、配備用の認証情報と接続設定がGitに含まれていないことを確認した。共通検査はローカルとCI、専用ノードの操作はローカルで実施した。
 
 ## 本人の判断とAIの作業
 
@@ -15,7 +17,7 @@
 |商品照会|通常環境と検証用Composeで5商品（個品3、数量2）のSKU・名称・追跡区分をSQL、実HTTP、HTMLで照合。未認証401、倉庫による登録403。重複SKU、誤表示、DBの再初期化、仕訳変更を検出する単体試験2件成功|
 |同じ版の再配備|検証用ComposeでDBのコンテナを維持し、APIと画面のIDが両方変化。14.225秒の観測中、倉庫からの照会24回中13回でPH-001を表示できず。無停止ではない|
 |障害と再開|APIコンテナ内でJavaに終了要求。死活確認失敗9回、再起動1回、4.853秒で応答回復を観測。再認証後に5商品、DB識別子と26表が一致。通常環境は4サービスが正常。検証環境はボリュームを残して終了|
-|共通検査|既存の契約、型、単体、PostgreSQL、認証、Chromium、物流、会計、月締め、速報、補充、イメージのOS検査を実行。専用イメージの画面試験は認証付きHTML。ブラウザーでのログインは従来の検証構成で確認|
+|共通検査|既存の契約、型、単体、PostgreSQL、認証、Chromium、物流、会計、月締め、速報、補充、イメージのOS検査を実行。検証用Composeでは再配備後のHTMLを照合。従来構成と専用kindではブラウザーでのログインも確認|
 
 ## 専用クラスタでの実測
 
@@ -38,4 +40,4 @@ Trivyによる既存5イメージのOS検出はHIGH 36件、CRITICAL 1件。前�
 
 ## 次の本人課題（未回答）
 
-[実習の予測欄](../curriculum/redeployment.md)に記録する。readinessとlivenessをどう分けるか。
+[実習の予測欄](../curriculum/redeployment.md)に記録する。readinessとlivenessをどう分けるか。前段の出荷ゼロに関する問いも未回答。学習状況は本人の申告時に更新する。
