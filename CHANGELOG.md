@@ -4,6 +4,8 @@
 
 ### 追加
 
+- [配備候補の検査](experiments/delivery/README.md)を追加。APIと画面のGitコミット、保存イメージ、Trivyの検査対象を照合する。通常起動やDBに変更はない。
+
 - [再配備の基準測定](experiments/redeploy/README.md)と専用kind環境での復旧試験を追加（#79〜#82）。検証環境のAPIと画面を再作成する。通常起動とDB移行は変更せず、検証構成は共通検査で戻せる。[実装PR #84](https://github.com/watanabe-1/enterprise-flow-lab/pull/84)と[移行レビュー](docs/requirements/phase-7-review.md)を参照。
 - [補充提案とKPI](docs/development/replenishment.md)を追加（#72〜#75）。28日間の出荷履歴で発注点と提案量を試算し、翌期間の実績と比較。粗利の参照は経理に限定する。[実装PR #77](https://github.com/watanabe-1/enterprise-flow-lab/pull/77)と[移行レビュー](docs/requirements/phase-6-review.md)を参照。
 

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 const files = [
   "scripts/*.mjs",
   "experiments/redeploy/*.mjs",
+  "experiments/delivery/*.mjs",
   "backend/src/**/*.java",
   "experiments/shipments/src/**/*.java",
   "frontend/{app,tests}/**/*.{ts,tsx,jsx,css}",

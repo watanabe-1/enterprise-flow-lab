@@ -133,7 +133,7 @@
 |GitOps|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |Argo CD|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |Harbor|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
-|セキュリティスキャン|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
+|セキュリティスキャン|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|検証中|[実測](../requirements/phase-8-review.md)|[配備候補](../../experiments/delivery/README.md)|
 |デプロイ自動化|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |ロールバック|自動化|イメージ追跡と復旧|低|検証|8|全機能|未記録|未着手|未検証|[P8](../curriculum/guide.md#p8)|
 |Oracle Database|移植|SQL方言・ORM・ビルド差|低|比較|9|在庫集計|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|

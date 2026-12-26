@@ -42,6 +42,35 @@ function checkSecrets() {
   });
 }
 
+export function scanArchive(dir) {
+  const report = execFileSync(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "-v",
+      dir + ":/scan:ro",
+      "-v",
+      "efl-trivy-cache:/root/.cache/trivy",
+      trivy,
+      "image",
+      "--input",
+      "/scan/image.tar",
+      "--quiet",
+      "--scanners",
+      "vuln",
+      "--pkg-types",
+      "os",
+      "--severity",
+      "HIGH,CRITICAL",
+      "--format",
+      "json",
+    ],
+    { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
+  );
+  return JSON.parse(report);
+}
+
 function checkImages() {
   temporaryDir((dir) => {
     for (const service of ["db", "backend", "frontend", "keycloak", "broker"]) {
@@ -57,32 +86,8 @@ function checkImages() {
       const archive = join(dir, "image.tar");
       const reference = id.length === 64 ? "sha256:" + id : id;
       execFileSync("docker", ["image", "save", "-o", archive, reference], { stdio: "inherit" });
-      const report = execFileSync(
-        "docker",
-        [
-          "run",
-          "--rm",
-          "-v",
-          dir + ":/scan:ro",
-          "-v",
-          "efl-trivy-cache:/root/.cache/trivy",
-          trivy,
-          "image",
-          "--input",
-          "/scan/image.tar",
-          "--quiet",
-          "--scanners",
-          "vuln",
-          "--pkg-types",
-          "os",
-          "--severity",
-          "HIGH,CRITICAL",
-          "--format",
-          "json",
-        ],
-        { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
-      );
-      const { Results, Metadata } = JSON.parse(report);
+      const report = scanArchive(dir);
+      const { Results, Metadata } = report;
       assert.ok(
         Metadata.OS && Results?.some((item) => item.Class === "os-pkgs"),
         "Missing OS analysis",
@@ -103,6 +108,8 @@ function checkImages() {
   });
 }
 
-if (process.argv[2] === "secrets") checkSecrets();
-else if (process.argv[2] === "images") checkImages();
-else throw Error("Expected secrets or images");
+if (import.meta.main) {
+  if (process.argv[2] === "secrets") checkSecrets();
+  else if (process.argv[2] === "images") checkImages();
+  else throw Error("Expected secrets or images");
+}

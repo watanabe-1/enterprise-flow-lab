@@ -22,7 +22,12 @@ function fast() {
   script("format");
   script("docs");
   run("bun", ["scripts/contract.mjs"]);
-  run("node", ["--test", "scripts/git-policy.test.mjs", "experiments/redeploy/check.test.mjs"]);
+  run("node", [
+    "--test",
+    "scripts/git-policy.test.mjs",
+    "experiments/redeploy/check.test.mjs",
+    "experiments/delivery/evidence.test.mjs",
+  ]);
   run("actionlint", []);
   run("ghalint", ["run"]);
   run("pinact", ["run", "--fix=false", "--no-api"]);
