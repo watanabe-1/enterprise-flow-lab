@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
+import lab.flow.inventory.ShipmentTotals;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -29,8 +30,11 @@ class PlanningHistory {
   private final JdbcTemplate db;
   private final String sql;
 
-  PlanningHistory(JdbcTemplate db) throws IOException {
+  private final ShipmentTotals shipments;
+
+  PlanningHistory(JdbcTemplate db, ShipmentTotals shipments) throws IOException {
     this.db = db;
+    this.shipments = shipments;
     sql = new ClassPathResource("planning/history.sql").getContentAsString(StandardCharsets.UTF_8);
   }
 
@@ -82,20 +86,9 @@ class PlanningHistory {
   // Outcomes remain separate from the inputs used for the decision.
   Map<Key, Long> shipments(LocalDate start, LocalDate end) {
     var result = new HashMap<Key, Long>();
-    db.query(
-      """
-      SELECT warehouse,sku,sum(-reserved) AS units FROM logistics_event
-      WHERE action='SHIP' AND business_date BETWEEN ? AND ?
-      AND occurred_at < ((?::date+1)::timestamp AT TIME ZONE 'Asia/Tokyo')
-      GROUP BY warehouse,sku
-      """,
-      r -> {
-        result.put(new Key(r.getString("warehouse"), r.getString("sku")), r.getLong("units"));
-      },
-      start,
-      end,
-      end
-    );
+    for (var total : shipments.between(start, end)) {
+      result.put(new Key(total.warehouse(), total.sku()), total.units());
+    }
     return result;
   }
 

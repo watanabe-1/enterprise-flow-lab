@@ -4,6 +4,7 @@
 
 ### 追加
 
+- [出荷実績の測定と復元](experiments/performance/README.md)を追加。補充判断の実績集計を物流の読取専用照会に移した。APIとDB定義の変更なし。
 - [配備候補の検査](experiments/delivery/README.md)を追加。APIと画面のGitコミット、保存イメージ、Trivyの検査対象を照合する。通常起動やDBに変更はない。専用kindで配備失敗を検出したらAPIと画面を旧版に戻す（#86〜#88）。[実装PR #90](https://github.com/watanabe-1/enterprise-flow-lab/pull/90)と[移行レビュー](docs/requirements/phase-8-review.md)を参照。
 
 - [再配備の基準測定](experiments/redeploy/README.md)と専用kind環境での復旧試験を追加（#79〜#82）。検証環境のAPIと画面を再作成する。通常起動とDB移行は変更せず、検証構成は共通検査で戻せる。[実装PR #84](https://github.com/watanabe-1/enterprise-flow-lab/pull/84)と[移行レビュー](docs/requirements/phase-7-review.md)を参照。
