@@ -4,7 +4,7 @@
 
 ### 追加
 
-- [再配備の基準測定](experiments/redeploy/README.md)と専用kind環境での復旧試験を追加（#79〜#82）。検証環境のAPIと画面を再作成する。通常起動とDB移行は変更せず、検証構成は共通検査で戻せる。
+- [再配備の基準測定](experiments/redeploy/README.md)と専用kind環境での復旧試験を追加（#79〜#82）。検証環境のAPIと画面を再作成する。通常起動とDB移行は変更せず、検証構成は共通検査で戻せる。[実装PR #84](https://github.com/watanabe-1/enterprise-flow-lab/pull/84)と[移行レビュー](docs/requirements/phase-7-review.md)を参照。
 - [補充提案とKPI](docs/development/replenishment.md)を追加（#72〜#75）。28日間の出荷履歴で発注点と提案量を試算し、翌期間の実績と比較。粗利の参照は経理に限定する。[実装PR #77](https://github.com/watanabe-1/enterprise-flow-lab/pull/77)と[移行レビュー](docs/requirements/phase-6-review.md)を参照。
 
 - [出荷速報の比較実験](experiments/shipments/README.md)を追加（#64〜#67）。V17で新規出荷をOutboxに記録。検証時にKafkaで順不同・重複・中断再送を再現し、BeamとFlinkで出荷ファイルと比較する。検証用DBとトピックを実行ごとに保持する。[実装PR #69](https://github.com/watanabe-1/enterprise-flow-lab/pull/69)と[移行レビュー](docs/requirements/phase-5-review.md)を参照。
