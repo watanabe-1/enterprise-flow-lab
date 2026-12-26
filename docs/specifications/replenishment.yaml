@@ -1,0 +1,103 @@
+openapi: 3.1.1
+info: { title: 補充判断, version: 1.0.0 }
+security: [{ bearer: [] }]
+paths:
+  /api/planning:
+    get:
+      summary: 基準日の倉庫・SKU別に補充提案または粗利を参照する
+      parameters:
+        - name: asOf
+          in: query
+          description: 日本時間の前日まで。省略時は前日
+          schema: { type: string, format: date }
+        - name: lead
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90, default: 7 }
+        - name: safety
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 90, default: 3 }
+        - name: review
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90, default: 7 }
+      responses:
+        "200":
+          description: 購買・管理者にplan、経理にgross。評価期間が終わり予測がある場合だけevaluationを追加
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [login, asOf, start, end, latest, policy, planner, finance, rows]
+                properties:
+                  login: { type: string }
+                  asOf: { type: string, format: date }
+                  start: { type: string, format: date }
+                  end: { type: string, format: date }
+                  latest: { type: string, format: date }
+                  policy:
+                    type: object
+                    required: [lead, safety, review]
+                    properties:
+                      lead: { type: integer }
+                      safety: { type: integer }
+                      review: { type: integer }
+                  planner: { type: boolean }
+                  finance: { type: boolean }
+                  rows: { type: array, items: { $ref: "#/components/schemas/Row" } }
+        "400": { description: 期間または日数が不正 }
+        "401": { description: 未認証 }
+        "403": { description: 参照権限なし }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Row:
+      type: object
+      required: [warehouse, sku, since]
+      properties:
+        warehouse: { type: string }
+        sku: { type: string }
+        since: { type: string, format: date }
+        gross: { type: [string, "null"], description: 整数円の文字列。対象仕訳がない場合はnull }
+        plan: { $ref: "#/components/schemas/Plan" }
+        evaluation:
+          type: object
+          required: [actual, difference]
+          properties:
+            actual: { type: integer }
+            difference: { type: integer }
+    Plan:
+      type: object
+      required: [supply, days, shipped, returned, holds, shortages, position, status]
+      properties:
+        supply:
+          type: object
+          required: [sellable, blocked, reserved, isolated, waiting, inbound]
+          additionalProperties: { type: integer }
+        days:
+          type: array
+          minItems: 28
+          maxItems: 28
+          items:
+            type: object
+            required: [day, shipped, stock, returned, holds, shortages]
+            properties:
+              day: { type: string, format: date }
+            additionalProperties: { type: integer }
+        shipped: { type: integer }
+        returned: { type: integer }
+        holds: { type: integer }
+        shortages: { type: integer }
+        position: { type: integer }
+        averageStock: { type: [string, "null"] }
+        turns: { type: [string, "null"] }
+        status: { enum: [ORDER, KEEP, SHORT_HISTORY, RETIRED, NO_SHIPMENTS] }
+        forecast:
+          type: [object, "null"]
+          required: [daily, buffer, point, target, proposal, predicted]
+          properties:
+            daily: { type: string }
+            buffer: { type: integer }
+            point: { type: integer }
+            target: { type: integer }
+            proposal: { type: integer }
+            predicted: { type: integer }

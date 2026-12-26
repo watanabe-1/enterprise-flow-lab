@@ -1,0 +1,125 @@
+.planning {
+  width: min(94%, 1140px);
+  font-variant-numeric: tabular-nums;
+}
+.planning section,
+.planning details,
+.planning form {
+  margin: 0 0 1.2rem;
+}
+.planning form,
+.plan-metrics {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.planning label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.planning input[type="number"] {
+  width: 7rem;
+}
+.planning table {
+  white-space: nowrap;
+}
+.planning th,
+.planning td {
+  padding: 12px 16px;
+  text-align: right;
+}
+.planning th:first-child,
+.planning td:first-child {
+  text-align: left;
+}
+.planning a {
+  color: #07675e;
+}
+.planning p {
+  margin: 0.7rem 0;
+}
+.planning section > p {
+  margin: 12px 3%;
+}
+.planning summary {
+  cursor: pointer;
+  color: #08685e;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.plan-scroll {
+  overflow: auto;
+}
+.plan-chart {
+  margin: 1rem 0;
+  background: white;
+  border: 1px solid #dae4ed;
+  border-radius: 12px;
+  padding: 1rem;
+  overflow: auto;
+}
+.plan-chart svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  max-height: 310px;
+  font-size: 13px;
+  fill: #496174;
+}
+.plan-chart span {
+  color: #08685e;
+}
+.plan-chart strong {
+  color: #344d89;
+  border: none;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.plan-metrics {
+  align-items: stretch;
+  margin: 1rem 0;
+}
+.plan-metrics div {
+  flex: 1 1 140px;
+  border: 1px solid #dae4ed;
+  border-radius: 12px;
+  background: white;
+  padding: 0.8rem 1rem;
+}
+.plan-metrics dt {
+  font-size: 0.88rem;
+  color: #496174;
+}
+.plan-metrics dd {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.plan-metrics div:first-child {
+  background: #e3f5ef;
+  border-color: #a6d6c8;
+  color: #075f56;
+}
+.planning tr[aria-current="true"] td {
+  background: #eaf6f3;
+}
+.planning [role="alert"] {
+  color: #922c20;
+}
+.planning .plan-notice {
+  border-left: 4px solid #b87a1d;
+  padding: 0.65rem 1rem;
+  background: #fff5df;
+  color: #704205;
+}
+@media (max-width: 600px) {
+  .planning form {
+    gap: 0.7rem;
+  }
+  .plan-metrics div {
+    flex-basis: 110px;
+  }
+}

@@ -88,3 +88,14 @@ assert.deepEqual(payment.properties.action.enum, ["COLLECT", "PAY"]);
 assert.equal(reverse.properties.action.const, "REVERSE");
 assert.equal(logistics.components.schemas.Command.properties.unitPrice.maximum, 100000000);
 console.log("Verified accounting operations and references");
+const planning = YAML.parse(await Bun.file("docs/specifications/replenishment.yaml").text());
+checkRefs(planning);
+const readPlan = planning.paths["/api/planning"];
+assert.deepEqual(Object.keys(readPlan), ["get"]);
+assert.deepEqual(
+  readPlan.get.parameters.slice(1).map((p) => p.schema.default),
+  [7, 3, 7],
+);
+assert.equal(planning.components.schemas.Plan.properties.days.minItems, 28);
+assert.ok(!planning.components.schemas.Row.required.includes("gross"));
+console.log("Verified replenishment contract and defaults");

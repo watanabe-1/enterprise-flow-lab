@@ -98,6 +98,8 @@
 
 **補充を判断する**（前提はP2・P3、P5は任意）
 
+[本人の予測欄](replenishment.md) → [操作と比較](../development/replenishment.md) → [計算根拠](../specifications/replenishment.md)。
+
 - 業務で学ぶこと　欠品、回転率、粗利、安全在庫
 - 技術　時系列集計、移動平均、可視化
 - 実装手順　履歴を時点分割→予測→発注点計算→実績比較

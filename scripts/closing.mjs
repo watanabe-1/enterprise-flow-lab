@@ -25,6 +25,58 @@ function sql(input) {
     { input, encoding: "utf8" },
   ).trim();
 }
+function checkPlanning() {
+  assert.equal(sql("SELECT count(*) FROM product WHERE sku='PLAN-LAB';"), "0");
+  sql("BEGIN;\n" + readFileSync("backend/src/test/resources/planning.sql", "utf8") + "\nCOMMIT;");
+  try {
+    const snapshot = () =>
+      sql(
+        [
+          "product",
+          "inventory_balance",
+          "logistics_doc",
+          "logistics_event",
+          "shipment_outbox",
+          "journal",
+          "settlement",
+          "accounting_period",
+          "close_day",
+          "close_line",
+          "close_run",
+          "purchase_request",
+        ]
+          .map((t) => "SELECT '" + t + "',to_jsonb(r)::text FROM " + t + " r ORDER BY 2;")
+          .join("\n"),
+      );
+    const before = snapshot();
+    execFileSync(
+      "docker",
+      [
+        "compose",
+        "run",
+        "--rm",
+        "--no-deps",
+        "e2e",
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "tests/planning.spec.ts",
+        "--workers=1",
+        "--reporter=line",
+      ],
+      { stdio: "inherit" },
+    );
+    assert.equal(snapshot(), before);
+    console.log("Verified replenishment and unchanged business records");
+  } finally {
+    sql(`BEGIN;
+ DELETE FROM logistics_event WHERE sku='PLAN-LAB';
+ DELETE FROM inventory_balance WHERE sku='PLAN-LAB';
+ DELETE FROM logistics_doc WHERE sku='PLAN-LAB';
+ DELETE FROM product WHERE sku='PLAN-LAB';
+ COMMIT;`);
+  }
+}
 function exercise(interrupt) {
   assert.equal(
     sql(
@@ -61,6 +113,7 @@ function exercise(interrupt) {
       sql("SELECT string_agg(outcome,',' ORDER BY id) FROM close_attempt;"),
       interrupt ? "FAILED,REVIEW" : "REVIEW",
     );
+    if (interrupt) checkPlanning();
     assert.equal(sql("SELECT closed_through FROM accounting_period;"), "2024-02-29");
     assert.equal(sql(readFileSync("scripts/closing-check.sql", "utf8")), "");
     assert.equal(sql("SELECT count(*) FROM close_problems;"), "0");

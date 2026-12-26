@@ -54,3 +54,5 @@ erDiagram
 引当は利用可能数を超える数量の要求を条件付きUPDATEで拒否（要求数と同数なら許可）。複数行は倉庫・SKU順にロック。初期は在庫・伝票・仕訳を同期コミットし一部失敗なら全体を戻す。外部配信時に同一トランザクションでOutboxへ記録し、再送・重複排除を検証。独立配備や障害隔離の必要性が測定できた時にサービス分割と補償処理を再検討。
 
 [出荷速報](../specifications/shipment-stream.md)では新規出荷の配信待ちを同じ取引で保存する。Kafka、BeamとFlinkは[比較実験](../../experiments/shipments/README.md)に限り、通常業務にブローカー接続を要求しない。
+
+[補充判断](../specifications/replenishment.md)は同一DBの履歴を参照する読み取り専用API。書き込み側とは問い合わせと計算を分け、後日の出荷を評価用にのみ取得する。[時点復元の設計判断](../adr/0019-planning-cutoff.md)を参照。
