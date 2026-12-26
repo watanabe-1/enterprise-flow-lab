@@ -30,4 +30,12 @@ EXPLAIN ANALYZEでは1万・10万でSeq Scan、100万でParallel Seq Scanから�
 
 [ADR 0022](../adr/0022-shipment-totals.md)に従い、物流が出荷実績を1回のSQLで返す。需給企画は評価期間の決定と予測比較を担当する。集計SQLの意味、呼出数、トランザクション、権限を維持した。独立配備は見送り。時点を跨ぐ出荷を[実DBテスト](../../backend/src/test/java/lab/flow/planning/PlanningHistoryTest.java)で確認する。
 
+## 共通検査と判定
+
+[PR #94](https://github.com/watanabe-1/enterprise-flow-lab/pull/94)でPhase 9の測定・復元とPhase 10の境界見直しを実装し、ローカルの完了条件を満たした。本人の学習完了は判定しない。
+
+- `node scripts/verify.mjs fast` で契約、整形、型、単体、秘密情報の検査に成功。
+- `node scripts/verify.mjs integration` でMaven 65件中失敗0、スキップ2。SQL・API・HTMLの5商品、Chromium、同時引当、棚卸、仕訳、月締め再開、補充判断、出荷速報の再読込を確認。追加の同日混在の検査を含めてPlanningHistoryTestを再実行し5件成功。
+- `node scripts/verify.mjs images` で5イメージの検査が完了。HIGH 36件、CRITICAL 1件。重大検出の利用経路が未確定のため外部配布を保留し、[セキュリティ方針](../../SECURITY.md)に従い次回月次更新時とイメージ変更時に修正版と到達可能性を再確認する。独立実験のk6はこの5イメージの対象外。
+
 取消時は今回の物流照会とSQL、企画の呼出変更を一緒に戻し、共通検査を再実行する。DB移行はない。通常DBの索引追加前に期間、倉庫数、SKU数を変え、書込み負荷も再測定する。本人の次の問いは[実習の予測欄](../../experiments/performance/README.md#本人の予測欄)に残した。
