@@ -4,7 +4,7 @@
 
 ### 追加
 
-- [物流から会計まで](docs/development/accounting.md)を追加。V11で単価・仕訳・消込と集計ビューを作成。単価なしの旧取引を数量演習として保持する（#28、#50〜#53）。
+- [物流から会計まで](docs/development/accounting.md)を追加。V11で単価・仕訳・消込と集計ビューを作成。単価なしの旧取引を数量演習として保持する（#28、#50〜#53）。[実装PR #55](https://github.com/watanabe-1/enterprise-flow-lab/pull/55)と[移行レビュー](docs/requirements/phase-3-review.md)を参照。
 
 - [実装PR #48](https://github.com/watanabe-1/enterprise-flow-lab/pull/48)と[移行レビュー](docs/requirements/phase-2-5-review.md)。[Phase 2.5の棚卸](docs/development/stock-counts.md)で欠品報告、受注を維持する再引当、臨時・循環棚卸、原因別の差異承認を追加（#43〜#46）。Flyway V9・V10で調査と元伝票を保存する。
 
