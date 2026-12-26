@@ -1,0 +1,17 @@
+# Overlay for efl-quality only, with the base authentication and DB configuration.
+services:
+  backend:
+    image: efl-p7-backend:local
+    pull_policy: never
+    working_dir: /app
+    command: !reset null
+    volumes: !reset []
+    env_file: !reset []
+    restart: on-failure:3
+  frontend:
+    image: efl-p7-frontend:local
+    pull_policy: never
+    working_dir: /app
+    build: !reset null
+    command: !reset null
+    volumes: !reset []

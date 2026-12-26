@@ -116,12 +116,12 @@
 |ABC分析|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
 |KPI|分析|補充判断と実績比較|中|検証|6|需給計画|未記録|使用中|[実測結果](../requirements/phase-6-review.md)|[実習](../development/replenishment.md)|
 |S&OP|分析|書込と集計負荷の分離|中|検証|6|需給計画|未記録|未着手|未検証|[P6](../curriculum/guide.md#p6)|
-|Linux|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
-|Bash|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
-|Shell Script|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
-|仮想マシン（VM）|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
-|Kubernetes|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
-|オブザーバビリティ|基盤|プロセス運用と自動化|中|予定|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
+|Linux|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
+|Bash|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
+|Shell Script|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
+|仮想マシン（VM）|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
+|Kubernetes|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
+|オブザーバビリティ|基盤|プロセス運用と自動化|中|検証|7|全機能|未記録|使用中|[Compose・kind実測](../requirements/phase-7-review.md)|[再配備](../../experiments/redeploy/README.md)|
 |RHEL系Linux|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
 |MIRACLE LINUX|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
 |Podman|基盤|実行権限と配備手順の差|中|比較|7|全機能|未記録|未着手|未検証|[P7](../curriculum/guide.md#p7)|
