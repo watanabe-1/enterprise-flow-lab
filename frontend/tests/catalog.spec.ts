@@ -170,6 +170,23 @@ async function exercisePurchase(browser: Browser, sku: string, priced = false) {
   };
   await receipt(6);
   await check(6, 0, 6);
+  await expect(doc(warehouse, number).locator("summary").filter({ hasText: "予定" })).toContainText(
+    "残 4 個",
+  );
+  if (priced) {
+    const order = doc(warehouse, number);
+    const next = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 1, 1));
+    while (next.getUTCDay() !== 5) next.setUTCDate(next.getUTCDate() + 1);
+    const due = next.toISOString().slice(0, 10);
+    await order.locator("summary").filter({ hasText: "予定" }).click();
+    await order.getByLabel("新しい予定日").fill(due);
+    await order.getByLabel("変更理由").fill("分納日の調整");
+    await order.getByRole("button", { name: "予定を変更" }).click();
+    await expect(order.locator("summary").filter({ hasText: "予定" })).toContainText(due);
+    await warehouse.reload();
+    await expect(order.locator("summary").filter({ hasText: "予定" })).toContainText(due);
+    await expect(order).toContainText("分納日の調整");
+  }
   await receipt(4);
   await check(10, 0, 10);
   const sell = async (qty: number) => {

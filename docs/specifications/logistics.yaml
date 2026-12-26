@@ -2,6 +2,8 @@ openapi: 3.1.1
 info: {title: 入出庫・在庫管理, version: "1.0"}
 security: [{bearer: []}]
 paths:
+  /api/calendar: {"get":{"operationId":"warehouseCalendar","parameters":[{"in":"query","name":"time","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"成功","content":{"application/json":{"schema":{"type":"object","required":["confirmedDay","revision","status","earliest"],"properties":{"confirmedDay":{"type":"string","format":"date"},"revision":{"type":"integer"},"status":{"enum":["OPEN","CLOSED","MISSING"]},"earliest":{"type":["string","null"]}}}}}},"400":{"description":"入力不正"},"401":{"description":"未認証"},"403":{"description":"権限不足"},"409":{"description":"処理条件不成立"}}}}
+  /api/delivery-dates: {"post":{"operationId":"changeDate","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["key","document","revision","due","reason"],"properties":{"key":{"type":"string","format":"uuid"},"document":{"type":"string"},"revision":{"type":"integer","minimum":0},"due":{"type":"string","format":"date"},"reason":{"type":"string","minLength":1,"maxLength":120}}}}}},"responses":{"200":{"description":"成功","content":{"application/json":{"schema":{"type":"object","required":["revision"],"properties":{"revision":{"type":"integer"}}}}}},"400":{"description":"入力不正"},"401":{"description":"未認証"},"403":{"description":"権限不足"},"409":{"description":"処理条件不成立"}}}}
   /api/partners:
     get:
       operationId: get_partners
@@ -268,8 +270,9 @@ components:
     Board:
       type: object
       additionalProperties: false
-      required: [counts, documents, events, stock, login, warehouse, sales, admin, purchasing]
+      required: [schedules, counts, documents, events, stock, login, warehouse, sales, admin, purchasing]
       properties:
+        schedules: {"type":"array","items":{"type":"object","required":["document","plan","history","actual","remaining","editable"],"properties":{"document":{"type":"string"},"plan":{"type":"object","required":["confirmedDay","revision","status","earliest"],"properties":{"confirmedDay":{"type":"string","format":"date"},"revision":{"type":"integer"},"status":{"enum":["OPEN","CLOSED","MISSING"]},"earliest":{"type":["string","null"]}}},"history":{"type":"array","items":{"type":"object","required":["revision","due","reason","actor","recorded","remainingAtDue"],"properties":{"revision":{"type":"integer"},"due":{"type":"string","format":"date"},"reason":{"type":"string"},"actor":{"type":"string"},"recorded":{"type":"string","format":"date-time"},"remainingAtDue":{"type":"integer"}}}},"actual":{"type":"array","items":{"type":"object","required":["document","day","units"],"properties":{"document":{"type":"string"},"day":{"type":"string","format":"date"},"units":{"type":"integer"}}}},"remaining":{"type":"integer"},"editable":{"type":"boolean"}}}}
         counts: {"type":"array","items":{"$ref":"#/components/schemas/Count"}}
         documents: {"type":"array","items":{"$ref":"#/components/schemas/Document"}}
         events: {"type":"array","items":{"$ref":"#/components/schemas/Event"}}

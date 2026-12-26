@@ -8,7 +8,9 @@ export async function POST(request: NextRequest) {
   const data = await request.json().catch(() => null);
   if (
     !data ||
-    !["partners", "shelves", "logistics", "accounting", "closing"].includes(data.path) ||
+    !["partners", "shelves", "accounting/annual", "logistics", "accounting", "closing"].includes(
+      data.path,
+    ) ||
     !data.input
   )
     return new Response(null, { status: 400 });
@@ -24,18 +26,29 @@ export async function POST(request: NextRequest) {
     if (!current.ok) return new Response(null, { status: current.status });
     if ((await current.json()).login !== data.login) return new Response(null, { status: 403 });
     const path =
-      data.path === "logistics" &&
-      ["SHORTAGE", "REASSIGN", "SPOT", "CYCLE", "COUNT", "RECOUNT", "RESOLVE", "APPROVE"].includes(
-        data.input.action,
-      )
-        ? "logistics/counts"
-        : data.path;
+      data.path === "logistics" && data.input.action === "SCHEDULE"
+        ? "delivery-dates"
+        : data.path === "logistics" &&
+            [
+              "SHORTAGE",
+              "REASSIGN",
+              "SPOT",
+              "CYCLE",
+              "COUNT",
+              "RECOUNT",
+              "RESOLVE",
+              "APPROVE",
+            ].includes(data.input.action)
+          ? "logistics/counts"
+          : data.path;
+    const input = { ...data.input };
+    if (path === "delivery-dates") delete input.action;
     const response = await fetch(base + path, {
       method: "POST",
       headers,
       redirect: "error",
       cache: "no-store",
-      body: JSON.stringify(data.input),
+      body: JSON.stringify(input),
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) return new Response(null, { status: response.status });

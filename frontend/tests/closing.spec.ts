@@ -40,4 +40,17 @@ test("月締めの担当と確定額を照合する", async ({ browser }) => {
   expect(await download()).toBe(csv);
   await p.goto("http://frontend:3000/closing?month=2024-02");
   await expect(p.getByText("確定CSVを保存")).toBeVisible();
+  await p.goto("http://frontend:3000/accounting/reports?month=2024-02&year=2024");
+  await expect(p.getByRole("heading", { name: /請求書.*HOKA/ })).toBeVisible();
+  await expect(p.locator(".statement").filter({ hasText: "HAZUKI" })).toContainText("10,000");
+  await expect(p.locator(".statement").filter({ hasText: "HOKA" })).toContainText("9,000");
+  await expect(p.getByRole("button", { name: "印刷・PDF保存" })).toBeVisible();
+  await p.emulateMedia({ media: "print" });
+  await expect(p.locator(".statement")).toHaveCount(2);
+  await expect(p.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await expect(p.getByRole("heading", { name: /年期末と翌期首/ })).toHaveCount(0);
+  await p.emulateMedia({ media: "screen" });
+  await p.getByLabel("事業年度（1月〜12月）").fill("2024");
+  await p.getByRole("button", { name: "決算を照合" }).click();
+  await expect(p.getByRole("main").getByRole("alert")).toContainText("12月まで");
 });

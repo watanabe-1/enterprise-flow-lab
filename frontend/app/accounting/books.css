@@ -1,3 +1,32 @@
+.reports form {
+  display: flex;
+  gap: 1rem;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.reports label {
+  display: grid;
+  gap: 0.35rem;
+}
+.reports section {
+  overflow: auto;
+}
+@media print {
+  .reports nav,
+  .reports form,
+  .reports button,
+  .reports h1,
+  .reports section > p {
+    display: none;
+  }
+  .reports .statement + .statement {
+    break-before: page;
+  }
+  .reports section {
+    overflow: visible;
+  }
+}
 .books .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

@@ -32,6 +32,9 @@ export default async function Page() {
       <main className="warehouse books">
         <small>ACCOUNTING　/　03</small>
         <h1>会計と決済</h1>
+        <p>
+          <a href="/accounting/reports">請求書・支払予定と年次決算を開く</a>
+        </p>
         <Books {...data} />
       </main>
     </>

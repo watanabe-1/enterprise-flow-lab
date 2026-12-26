@@ -49,6 +49,7 @@ export default async function Page() {
         <h1>入出庫と在庫</h1>
         <Board
           {...board}
+          today={new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })}
           partners={partners}
           shelves={shelves}
           products={products}

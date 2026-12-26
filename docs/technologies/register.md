@@ -4,6 +4,9 @@
 
 |技術|分類|目的|優先|方針|Phase|業務|学習|実装|結果|教材|
 |---|---|---|---|---|---:|---|---|---|---|---|
+|java.time・PostgreSQL|物流|営業日版と予定変更の再現|高|採用|11〜12|入荷・出荷|未記録|使用中|[境界と分納](../requirements/phase-11-15-review.md)|[操作](../development/domestic-cycle.md)|
+|ウィンドウ関数・行ロック|会計|取引先別集計と返金の重複防止|高|採用|13〜14|請求・返金|未記録|使用中|[請求と返金](../requirements/phase-11-15-review.md)|[操作](../development/domestic-cycle.md)|
+|TransactionTemplate・一意制約|決算|科目単位で繰越を再開|高|採用|15|期末・翌期首|未記録|使用中|[中断と再開](../requirements/phase-11-15-review.md)|[操作](../development/domestic-cycle.md)|
 |PostgreSQL・MyBatis|DB|一意制約と行ロックで再送と承認競合を処理|高|採用|1.5|発注申請|未記録|使用中|[検証記録](../requirements/phase-1-5-review.md)|[申請実習](../development/requests.md)|
 |Spring JDBC・PostgreSQL|DB|条件付き更新、再送、残高と履歴の突合|高|採用|2|入出庫|未記録|使用中|[実測結果](../requirements/phase-2-review.md)|[操作実習](../development/logistics.md)|
 |部分一意索引と行ロック|DB|凍結中の在庫保護と棚間訂正|高|採用|2.5|棚卸|未記録|使用中|[実測結果](../requirements/phase-2-5-review.md)|[棚卸実習](../development/stock-counts.md)|

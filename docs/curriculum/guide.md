@@ -163,3 +163,7 @@
 - 完了条件　既存シナリオが通り、採否を数値と要件で説明
 - 確認問題　独立配備の便益は障害対応コストを上回るか？
 - 発展課題　製造原価を会計へ連携
+
+## P11〜15
+
+[国内取引の実習](domestic-cycle.md)で営業日、分納、取引先別請求、返金、年次繰越を順に扱う。[仕様と入力例](../specifications/domestic-cycle.md) → [操作](../development/domestic-cycle.md) → [テスト記録](../requirements/phase-11-15-review.md)。

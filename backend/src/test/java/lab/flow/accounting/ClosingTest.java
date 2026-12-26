@@ -227,6 +227,95 @@ class ClosingTest {
     assertThat(call(admin, csv, null, 200).body()).isEqualTo(file);
   }
 
+  @Test
+  void annualCarryResumesAndMatchesClosedMonths() throws Exception {
+    String books = TestIdentity.bearer("accounting");
+    String path = "accounting/annual";
+    String command = "{\"year\":2024}";
+    String query = path + "?year=2024";
+    call(TestIdentity.bearer("admin"), path, command, 403);
+    call(books, path, command, 409);
+    var yearEnd = LocalDate.of(2024, 12, 31);
+    try {
+      tx.executeWithoutResult(t -> {
+        for (int month = 1; month <= 12; month++) snapshot.capture(
+          java.time.YearMonth.of(2024, month).atEndOfMonth(),
+          "accounting"
+        );
+        db.update(
+          "INSERT INTO close_day(period_end,day,entries,turnover) SELECT period_end,day,sum(entries),sum(debit) FROM close_expected GROUP BY period_end,day"
+        );
+        db.update(
+          "INSERT INTO close_line SELECT period_end,day,account,debit,credit FROM close_expected"
+        );
+        db.update(
+          "UPDATE close_run SET approved_at=now(),approved_by='admin' WHERE period_end<=?",
+          yearEnd
+        );
+        db.update("UPDATE accounting_period SET closed_through=?", yearEnd);
+      });
+      String bills = "accounting/bills?month=2024-02";
+      var printed = call(books, bills, null, 200).body();
+      assertThat(printed).contains(
+        "\"closed\":true",
+        "2024-04-01",
+        "GI-LAB",
+        "GR-LAB1",
+        "GR-LAB2",
+        "10000",
+        "9000"
+      );
+      assertThat(call(books, bills, null, 200).body()).isEqualTo(printed);
+      assertThat(db.queryForObject("SELECT count(*) FROM journal", Integer.class)).isEqualTo(7);
+      var before = call(books, query, null, 200).body();
+      assertThat(before).contains("\"complete\":false", "2024-01-01", "2024-12-01");
+      db.update("ALTER TABLE annual_opening ADD CONSTRAINT stop_carry_test CHECK (code<>'GOODS')");
+      try {
+        call(books, path, command, 500);
+      } finally {
+        db.update("ALTER TABLE annual_opening DROP CONSTRAINT stop_carry_test");
+      }
+      assertThat(db.queryForObject("SELECT count(*) FROM annual_opening", Integer.class)).isEqualTo(
+        3
+      );
+      call(books, path, command, 200);
+      var after = call(books, query, null, 200).body();
+      assertThat(after).contains("\"complete\":true");
+      assertThat(
+        db.queryForList("SELECT balance::bigint FROM annual_opening ORDER BY code", Long.class)
+      ).containsExactly(-3000L, 0L, 2000L, 4000L, 0L, -3000L);
+      db.update("DELETE FROM annual_opening WHERE period_end=?", yearEnd);
+      call(books, path, command, 200);
+      assertThat(call(books, query, null, 200).body()).isEqualTo(after);
+      long id = db.queryForObject(
+        "SELECT id FROM settlement WHERE business_date=?",
+        Long.class,
+        end
+      );
+      call(
+        books,
+        "accounting",
+        "{\"key\":\"" + UUID.randomUUID() + "\",\"action\":\"REVERSE\",\"original\":" + id + "}",
+        200
+      );
+      assertThat(call(books, query, null, 200).body()).isEqualTo(after);
+      assertThat(call(books, bills, null, 200).body()).isEqualTo(printed);
+    } finally {
+      tx.executeWithoutResult(t -> {
+        db.update(
+          "UPDATE accounting_period SET closed_through='1970-01-01' WHERE closed_through=?",
+          yearEnd
+        );
+        db.update("DELETE FROM annual_opening WHERE period_end=?", yearEnd);
+        for (String table : List.of("close_line", "close_day", "close_input", "close_run"))
+          db.update(
+            "DELETE FROM " + table + " WHERE period_end BETWEEN '2024-01-31' AND ?",
+            yearEnd
+          );
+      });
+    }
+  }
+
   @BeforeEach
   void setup() {
     tx.executeWithoutResult(s -> {
