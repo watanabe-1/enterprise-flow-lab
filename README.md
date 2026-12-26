@@ -47,6 +47,8 @@ node scripts/smoke.mjs
 
 [物流から試算表までの操作](docs/development/accounting.md) → [Phase 3の目標と完了条件](docs/requirements/phase-3-goal.md) → [計上方針](docs/accounting/posting.md) → [Phase 3移行レビュー](docs/requirements/phase-3-review.md)。
 
+[Phase 4の目標](docs/requirements/phase-4-goal.md) → [月締めの操作と障害対応](docs/development/closing.md) → [日次集計の検証シナリオ](docs/curriculum/closing.md)。
+
 ## リポジトリ
 
 |場所|内容|

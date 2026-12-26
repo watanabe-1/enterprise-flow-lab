@@ -10,7 +10,7 @@
 |2|[入荷から出荷を追う](docs/curriculum/guide.md#p2)|[Phase 2の目標と完了条件](docs/requirements/phase-2-goal.md)に沿い、残1個に2件同時要求で成功1件、履歴から残数再現|
 |2.5|[欠品から再引当・棚卸へ](docs/curriculum/guide.md#p25)|[Phase 2.5の目標と完了条件](docs/requirements/phase-2-5-goal.md)に沿い、受注を維持し、誤格納と紛失による数量変化を区別できる|
 |3|[物流と会計をつなぐ](docs/curriculum/guide.md#p3)|[Phase 3の目標](docs/requirements/phase-3-goal.md)に沿い、会計演習の残高に一致、再送しても二重計上ゼロ|
-|4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|中断後と一括実行の合計が一致、締済月の更新拒否|
+|4|[締めを再開可能にする](docs/curriculum/guide.md#p4)|[Phase 4の目標](docs/requirements/phase-4-goal.md)に沿い、中断後と一括実行の合計が一致、締済月の更新拒否|
 |5|[遅延と重複を扱う](docs/curriculum/guide.md#p5)|順不同・再送後も日次確定数と一致|
 |6|[補充を判断する](docs/curriculum/guide.md#p6)|未来データ混入ゼロ、手計算の発注点と一致|
 |7|[再配備を練習する](docs/curriculum/guide.md#p7)|再配備後も5商品を参照可能|
@@ -22,5 +22,5 @@
 
 ## 未確定事項
 
-- 国内円建ての[認識・端数・訂正方針](docs/accounting/posting.md)を決定。税・外貨を追加する時期とPhase 4の締め操作が未決。
+- 国内円建ての[認識・端数・訂正方針](docs/accounting/posting.md)を決定。[月締めの手順](docs/development/closing.md)を定義。税・外貨の導入時期は未決。
 - イメージ配布前に第三者表示を確認する。クラウド費用や外部デプロイは別途承認を得る。
