@@ -63,7 +63,7 @@ class Accounts {
     valid(
       cmd.key() != null &&
         cmd.action() != null &&
-        Set.of("PAY", "COLLECT", "REVERSE").contains(cmd.action())
+        Set.of("PAY", "COLLECT", "REVERSE", "REPAY").contains(cmd.action())
     );
     boolean reverse = cmd.action().equals("REVERSE");
     valid(
@@ -96,6 +96,7 @@ class Accounts {
     ledger.guard(day);
     String doc = cmd.document();
     long amount;
+    boolean repay = cmd.action().equals("REPAY");
     boolean incoming = cmd.action().equals("COLLECT");
     if (reverse) {
       var originals = payments(
@@ -107,10 +108,19 @@ class Accounts {
       var old = originals.getFirst();
       doc = old.document();
       amount = old.amount();
+      require(
+        !old.action().equals("REPAY") &&
+          !db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM settlement WHERE document=? AND action='REPAY')",
+            Boolean.class,
+            doc
+          )
+      );
       incoming = old.action().equals("PAY");
     } else amount = Long.parseLong(cmd.amount());
     Item item = ledger.item(doc);
-    if (!reverse) require(
+    if (repay) require(item.account().equals("AR") && amount == item.refund());
+    else if (!reverse) require(
       item.account().equals(incoming ? "AR" : "AP") && amount <= item.outstanding()
     );
     if (!incoming) require(balance("BANK").compareTo(BigDecimal.valueOf(amount)) >= 0);
@@ -134,7 +144,7 @@ class Accounts {
     if (amount > offset) ledger.write(
       entry,
       cmd.action(),
-      incoming ? "BANK" : item.account(),
+      incoming ? "BANK" : repay ? "REFUND" : item.account(),
       incoming ? item.account() : "BANK",
       amount - offset,
       0

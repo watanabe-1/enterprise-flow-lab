@@ -42,7 +42,12 @@ type Command = {
   original?: number;
 };
 const yen = (n: string | bigint) => BigInt(n).toLocaleString("ja-JP");
-const actions: Record<string, string> = { COLLECT: "入金", PAY: "支払", REVERSE: "取消" };
+const actions: Record<string, string> = {
+  COLLECT: "入金",
+  PAY: "支払",
+  REPAY: "返金",
+  REVERSE: "取消",
+};
 const causes: Record<string, string> = { LOSS: "紛失", OMISSION: "記録漏れ" };
 export default function Books(p: Board) {
   const r = p.reports;
@@ -112,7 +117,7 @@ export default function Books(p: Board) {
               [
                 ["資産", r.assets],
                 ["負債", r.liabilities],
-                ["純資産（当期利益）", r.profit],
+                ["純資産（累積利益）", r.profit],
               ],
             ],
             [
@@ -120,7 +125,7 @@ export default function Books(p: Board) {
               [
                 ["売上", String(-BigInt(p.accounts.find((a) => a.code === "SALES")!.balance))],
                 ["粗利", r.gross],
-                ["当期利益", r.profit],
+                ["累積利益", r.profit],
               ],
             ],
             [
@@ -193,6 +198,29 @@ export default function Books(p: Board) {
                   {names[i.account]} 残 {yen(i.outstanding)} 円　返金債務 {yen(i.refund)} 円
                 </span>
               </div>
+              {i.refund !== "0" && (
+                <button
+                  className="danger"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        i.document +
+                          " に " +
+                          yen(i.refund) +
+                          " 円の返金を記録します。取消はできません。",
+                      )
+                    )
+                      send({
+                        key: newKey(),
+                        action: "REPAY",
+                        document: i.document,
+                        amount: i.refund,
+                      });
+                  }}
+                >
+                  全額返金
+                </button>
+              )}
               {i.outstanding !== "0" && (
                 <form
                   key={i.outstanding}
@@ -241,7 +269,13 @@ export default function Books(p: Board) {
         {p.payments.map((s) => (
           <article key={s.id}>
             決済 {s.id}　{s.business_date}　{s.document}　{actions[s.action]} {yen(s.amount)} 円　
-            {s.original ? (
+            {s.action === "REPAY" ? (
+              "返金済み"
+            ) : s.action === "COLLECT" &&
+              p.payments.some((x) => x.document === s.document && x.action === "REPAY") &&
+              !s.reversed_by ? (
+              "返金後のため取消不可"
+            ) : s.original ? (
               "元決済 " + s.original
             ) : s.reversed_by ? (
               "取消済み " + s.reversed_by

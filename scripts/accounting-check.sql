@@ -14,7 +14,7 @@ WITH owned AS (
  sum(balance) FILTER(WHERE code='GOODS') AS goods,
  sum(balance) FILTER(WHERE code='BANK') AS bank FROM account_balances
 ), cash AS (
- SELECT coalesce(sum(CASE WHEN coalesce(o.action,s.action)='PAY' THEN -1 ELSE 1 END
+ SELECT coalesce(sum(CASE WHEN coalesce(o.action,s.action) IN ('PAY','REPAY') THEN -1 ELSE 1 END
  *CASE WHEN s.original IS NULL THEN s.amount ELSE -s.amount END),0) AS net
  FROM settlement s LEFT JOIN settlement o ON o.id=s.original
 )

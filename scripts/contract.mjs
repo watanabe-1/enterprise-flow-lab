@@ -83,8 +83,23 @@ assert.ok(logistics.components.schemas.Board.required.includes("counts"));
 assert.ok(logistics.components.schemas.Stock.required.includes("sellable"));
 const accounting = YAML.parse(await Bun.file("docs/specifications/accounting.yaml").text());
 checkRefs(accounting);
+assert.ok(logistics.components.schemas.Board.required.includes("schedules"));
+assert.equal(
+  json(logistics.paths["/api/delivery-dates"].post.requestBody).schema.properties.revision.minimum,
+  0,
+);
+assert.ok(
+  json(accounting.paths["/api/accounting/bills"].get.responses[200]).schema.required.includes(
+    "lines",
+  ),
+);
+assert.ok(
+  json(accounting.paths["/api/accounting/annual"].get.responses[200]).schema.required.includes(
+    "carry",
+  ),
+);
 const [payment, reverse] = json(accounting.paths["/api/accounting"].post.requestBody).schema.oneOf;
-assert.deepEqual(payment.properties.action.enum, ["COLLECT", "PAY"]);
+assert.deepEqual(payment.properties.action.enum, ["COLLECT", "PAY", "REPAY"]);
 assert.equal(reverse.properties.action.const, "REVERSE");
 assert.equal(logistics.components.schemas.Command.properties.unitPrice.maximum, 100000000);
 console.log("Verified accounting operations and references");

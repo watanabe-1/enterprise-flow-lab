@@ -11,7 +11,10 @@ class LogisticsQuery {
 
   private final JdbcTemplate db;
 
-  LogisticsQuery(JdbcTemplate db) {
+  private final DeliveryDates dates;
+
+  LogisticsQuery(JdbcTemplate db, DeliveryDates dates) {
+    this.dates = dates;
     this.db = db;
   }
 
@@ -65,6 +68,8 @@ class LogisticsQuery {
           )
         : List.of();
     return Map.of(
+      "schedules",
+      dates.list(scope, args, warehouse),
       "counts",
       counts,
       "documents",

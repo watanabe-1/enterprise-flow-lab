@@ -191,7 +191,10 @@ type DocumentRow = Shelf & {
   reason?: string;
   actor: string;
 };
+import { Dates, type Schedule } from "./schedule";
 type Info = {
+  schedules: Schedule[];
+  today: string;
   counts: Count[];
   purchasing: boolean;
   warehouse: boolean;
@@ -220,6 +223,7 @@ type Info = {
 };
 const names: Record<string, string> = {
   ...countNames,
+  SCHEDULE: "予定変更",
   ORDER: "発注確定",
   RECEIVE: "入荷",
   ACCEPT: "検収合格",
@@ -324,9 +328,13 @@ export default function Board(p: Info) {
             ? "再ログインしてください。"
             : response.status === 403
               ? "担当者と操作権限を確認してください。"
-              : response.status === 409
-                ? "処理できません。凍結、重複、伝票状態、単価の有無、商品・取引先の有効性と残数を確認してください。"
-                : "入力した数量、個体番号、期間や伝票番号を確認してください。",
+              : input.action === "SCHEDULE"
+                ? response.status === 409
+                  ? "予定の版または伝票状態が変わりました。最新の状態を確認してください。"
+                  : "予定日は本日と初回予定日以降の営業日を指定し、変更理由を入力してください。"
+                : response.status === 409
+                  ? "処理できません。凍結、重複、伝票状態、単価の有無、商品・取引先の有効性と残数を確認してください。"
+                  : "入力した数量、個体番号、期間や伝票番号を確認してください。",
         );
       } else {
         const result = await response.json();
@@ -416,7 +424,8 @@ export default function Board(p: Info) {
       {pending && (
         <section>
           <p>
-            {names[String(pending.action)]}　{pending.ref || pending.sku}　結果確認中
+            {names[String(pending.action)]}　{pending.ref || pending.sku || pending.document}
+            　結果確認中
           </p>
           <button disabled={busy} onClick={() => send(pending)}>
             同じ依頼を再送
@@ -562,6 +571,11 @@ export default function Board(p: Info) {
                   {d.partner_id}　{d.warehouse}/{d.bin}　{d.actor}　{d.reason}
                   {d.kind === "ORDER" && "未入荷 " + (d.quantity - d.processed)}
                 </p>
+                <Dates
+                  row={p.schedules.find((row) => row.document === d.number)}
+                  send={sendCount}
+                  today={p.today}
+                />
                 {p.warehouse && d.kind === "SALE" && d.state === "RESERVED" && (
                   <Shortage number={d.number} quantity={d.quantity} send={sendCount} />
                 )}

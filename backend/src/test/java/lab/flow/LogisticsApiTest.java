@@ -153,7 +153,79 @@ class LogisticsApiTest {
     db.update("INSERT INTO product(sku,name,serialized) VALUES(?,?,?)", id, "試験商品", serial);
   }
 
+  @Test
+  void scheduledReceipts() throws Exception {
+    product(false);
+    try {
+      String po = order(10);
+      assertThat(call("warehouse", "calendar?time=2026-01-01T00:00", null, 200)).contains(
+        "2026-01-05"
+      );
+      var due = java.time.LocalDate.of(java.time.Year.now().getValue() + 1, 2, 1).with(
+        java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.FRIDAY)
+      );
+      var input = Map.of(
+        "key",
+        UUID.randomUUID(),
+        "revision",
+        0,
+        "document",
+        po,
+        "due",
+        due.toString(),
+        "reason",
+        "分納の確認"
+      );
+      call("purchasing", "delivery-dates", input, 403);
+      call("warehouse", "delivery-dates", input, 200);
+      call(
+        "warehouse",
+        "delivery-dates",
+        Map.of(
+          "key",
+          UUID.randomUUID(),
+          "revision",
+          0,
+          "document",
+          po,
+          "due",
+          due.toString(),
+          "reason",
+          "同時変更"
+        ),
+        409
+      );
+      var first = receive(po, 6);
+      var last = receive(po, 4);
+      for (var entry : Map.of(first, due, last, due.plusDays(3)).entrySet()) {
+        var day = entry.getValue();
+        db.update(
+          "UPDATE logistics_event SET business_date=?,occurred_at=? WHERE number=? AND action='RECEIVE'",
+          day,
+          day.atStartOfDay(java.time.ZoneId.of("Asia/Tokyo")).toOffsetDateTime(),
+          entry.getKey()
+        );
+      }
+      call("warehouse", "delivery-dates", input, 200);
+      var dates = json.readTree(call("purchasing", "logistics", null, 200)).get("schedules");
+      assertThat(dates.toString()).contains(
+        po,
+        first,
+        last,
+        "\"remainingAtDue\":4",
+        "\"remaining\":0"
+      );
+      assertThat(call("sales", "logistics", null, 200)).doesNotContain(po);
+    } finally {
+      cleanup();
+    }
+  }
+
   void cleanup() {
+    db.update(
+      "DELETE FROM delivery_date WHERE document IN (SELECT number FROM logistics_doc WHERE sku=?)",
+      id
+    );
     db.update("DELETE FROM journal WHERE sku=?", id);
     db.update(
       "DELETE FROM settlement WHERE document IN (SELECT number FROM logistics_doc WHERE sku=?)",
@@ -1388,6 +1460,64 @@ class LogisticsApiTest {
       assertThat(amount("REVERSE")).isEqualTo(1000);
       post("warehouse", refund(gi, 1, ""), 200);
       assertThat(amount("REFUND")).isEqualTo(1500);
+    } finally {
+      cleanup();
+    }
+  }
+
+  @Test
+  void refundOnce() throws Exception {
+    product(false);
+    try {
+      store(receive(pricedOrder(6, 1000), 6));
+      String so = pricedSale(6, 1500, "");
+      reserve(so);
+      String gi = ship(so);
+      var month = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Tokyo"));
+      String path = "accounting/bills?month=" + month;
+      call("warehouse", path, null, 403);
+      long first = payment(money("COLLECT", gi, 6000));
+      assertThat(
+        db.queryForObject("SELECT outstanding FROM open_items WHERE document=?", Long.class, gi)
+      ).isEqualTo(3000);
+      var bill = call("accounting", path, null, 200);
+      assertThat(bill).contains(gi, "\"total\":\"9000\"");
+      assertThat(call("accounting", path, null, 200)).isEqualTo(bill);
+      payment(money("COLLECT", gi, 3000));
+      post("warehouse", refund(gi, 1, ""), 200);
+      assertThat(call("accounting", path, null, 200)).contains("\"total\":\"7500\"");
+      call("accounting", "accounting", money("REPAY", gi, 1499), 409);
+      var left = money("REPAY", gi, 1500);
+      var right = money("REPAY", gi, 1500);
+      var barrier = new java.util.concurrent.CyclicBarrier(2);
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        var a = pool.submit(() -> {
+          barrier.await();
+          return exchange("accounting", "accounting", left).statusCode();
+        });
+        var b = pool.submit(() -> {
+          barrier.await();
+          return exchange("accounting", "accounting", right).statusCode();
+        });
+        assertThat(List.of(a.get(), b.get())).containsExactlyInAnyOrder(200, 409);
+        long repaid = payment(a.get() == 200 ? left : right);
+        call("accounting", "accounting", operation("REVERSE", null, "original", repaid), 409);
+      }
+      call("accounting", "accounting", operation("REVERSE", null, "original", first), 409);
+      assertThat(amount("REPAY")).isEqualTo(1500);
+      assertThat(
+        db.queryForObject("SELECT refund FROM open_items WHERE document=?", Long.class, gi)
+      ).isZero();
+      assertThat(
+        db.queryForObject("SELECT sum(units) FROM journal WHERE sku=?", Long.class, id)
+      ).isOne();
+      assertThat(
+        db.queryForObject(
+          "SELECT sum(CASE WHEN debit='BANK' THEN amount ELSE -amount END) FROM journal WHERE document=? AND settlement_id IS NOT NULL",
+          Long.class,
+          gi
+        )
+      ).isEqualTo(7500);
     } finally {
       cleanup();
     }

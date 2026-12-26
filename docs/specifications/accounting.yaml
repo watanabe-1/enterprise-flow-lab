@@ -2,6 +2,10 @@ openapi: 3.1.1
 info: {title: 会計と決済, version: "1.0"}
 security: [{bearer: []}]
 paths:
+  /api/accounting/bills: {"get":{"operationId":"monthlyBills","parameters":[{"in":"query","name":"month","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"成功","content":{"application/json":{"schema":{"type":"object","required":["month","closed","due","lines"],"properties":{"month":{"type":"string"},"closed":{"type":"boolean"},"due":{"type":"string"},"lines":{"type":"array","items":{"type":"object","required":["partner","account","business_date","document","sku","reference","amount","total"],"properties":{"partner":{"type":"string"},"account":{"type":"string"},"business_date":{"type":"string","format":"date"},"document":{"type":"string"},"sku":{"type":"string"},"reference":{"type":"string"},"amount":{"type":"string"},"total":{"type":"string"}}}}}}}}},"400":{"description":"入力不正"},"401":{"description":"未認証"},"403":{"description":"権限不足"},"409":{"description":"処理条件不成立"}}}}
+  /api/accounting/annual:
+    get: {"operationId":"annualReport","parameters":[{"in":"query","name":"year","required":true,"schema":{"type":"integer"}}],"responses":{"200":{"description":"成功","content":{"application/json":{"schema":{"type":"object","required":["year","complete","months","carry"],"properties":{"year":{"type":"integer"},"complete":{"type":"boolean"},"months":{"type":"array","items":{"type":"object","required":["month","code","name","carry","debit","credit","balance"],"properties":{"month":{"type":"string","format":"date"},"code":{"type":"string"},"name":{"type":"string"},"carry":{"type":"string"},"debit":{"type":"string"},"credit":{"type":"string"},"balance":{"type":"string"}}}},"carry":{"type":"array","items":{"type":"object","required":["account","name","ending","opening"],"properties":{"account":{"type":"string"},"name":{"type":"string"},"ending":{"type":"string"},"opening":{"type":["string","null"]}}}}}}}}},"400":{"description":"入力不正"},"401":{"description":"未認証"},"403":{"description":"権限不足"},"409":{"description":"処理条件不成立"}}}
+    post: {"operationId":"carryForward","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["year"],"properties":{"year":{"type":"integer"}}}}}},"responses":{"200":{"description":"成功","content":{"application/json":{"schema":{"type":"object","required":["year","complete"],"properties":{"year":{"type":"integer"},"complete":{"type":"boolean"}}}}}},"400":{"description":"入力不正"},"401":{"description":"未認証"},"403":{"description":"権限不足"},"409":{"description":"処理条件不成立"}}}
   /api/accounting:
     get:
       operationId: accountingBoard
@@ -38,7 +42,7 @@ paths:
                   required: [key, action, document, amount]
                   properties:
                     key: {type: string, format: uuid}
-                    action: {enum: [COLLECT, PAY]}
+                    action: {enum: [COLLECT, PAY, REPAY]}
                     document: {type: string}
                     amount: {type: string, pattern: '^[1-9][0-9]{0,18}$', description: 最大9223372036854775807円}
                 - type: object
