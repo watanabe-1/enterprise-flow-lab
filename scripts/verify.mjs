@@ -27,6 +27,7 @@ function fast() {
     "scripts/git-policy.test.mjs",
     "experiments/redeploy/check.test.mjs",
     "experiments/delivery/evidence.test.mjs",
+    "experiments/delivery/pipeline.test.mjs",
   ]);
   run("actionlint", []);
   run("ghalint", ["run"]);
