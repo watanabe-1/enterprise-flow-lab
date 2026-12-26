@@ -19,11 +19,12 @@ PowerShellでは `Get-Command node,bun` で解決先を確認する。バージ�
 
 ## aquaで管理するCLI
 
-[rpc4nextの構成](https://github.com/watanabe-1/rpc4next/blob/070cea3149305d6eec638c3474e6881bf5eeac64/aqua/aqua.yaml)の9ツールを採用。Node.jsはDockerと同じ24系、標準レジストリは既存の版を維持した。正確な指定は[aqua.yaml](../../aqua/aqua.yaml)を参照。チェックサムは当プロジェクトで生成した。
+[rpc4nextの構成](https://github.com/watanabe-1/rpc4next/blob/070cea3149305d6eec638c3474e6881bf5eeac64/aqua/aqua.yaml)の9ツールに、Phase 7でkindを追加。Node.jsはDockerと同じ24系、標準レジストリは既存の版を維持した。正確な指定は[aqua.yaml](../../aqua/aqua.yaml)を参照。チェックサムは当プロジェクトで生成した。
 
 |ツール|用途|CIでの利用|
 |---|---|---|
 |Node.js・Bun|スクリプト、依存管理、画面ビルド|使用|
+|kind|[ローカルKubernetes](../../experiments/redeploy/README.md)の作成。Apache-2.0、ノードはダイジェストで固定|ローカル|
 |gh|リポジトリ・PR・CI管理|ローカル|
 |Codex CLI|仕様調査・開発支援|ローカル、認証・利用条件は別途確認|
 |actionlint|ワークフローの構文・式検査|使用|

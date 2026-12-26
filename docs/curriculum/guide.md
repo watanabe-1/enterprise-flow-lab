@@ -112,8 +112,10 @@
 
 **再配備を練習する**（前提はP0、Linux基礎）
 
+[目標](../requirements/phase-7-goal.md) → [本人の予測](redeployment.md) → [Composeとkindの実測](../../experiments/redeploy/README.md)
+
 - 業務で学ぶこと　倉庫稼働中の停止影響
-- 技術　VM、Bash、Podman、Kubernetes
+- 技術　Linux VM、Bash、Kubernetes。Podmanは比較課題
 - 実装手順　Linux VM→ローカルクラスタ→死活監視→再起動
 - 成果物　手順書とマニフェスト
 - 完了条件　再配備後も5商品を参照可能

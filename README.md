@@ -53,6 +53,8 @@ node scripts/smoke.mjs
 
 [Phase 6の目標](docs/requirements/phase-6-goal.md) → [本人の予測欄](docs/curriculum/replenishment.md) → [補充判断とKPIの操作](docs/development/replenishment.md) → [Phase 6移行レビュー](docs/requirements/phase-6-review.md)。
 
+[Phase 7の目標](docs/requirements/phase-7-goal.md) → [再配備の予測欄](docs/curriculum/redeployment.md) → [Composeとkindでの再配備](experiments/redeploy/README.md) → [Phase 7移行レビュー](docs/requirements/phase-7-review.md)。
+
 ## リポジトリ
 
 |場所|内容|

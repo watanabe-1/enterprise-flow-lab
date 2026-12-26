@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector: { app: backend }
+  type: NodePort
+  ports:
+    - port: 8080
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 240
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: backend
+          image: efl-p7-backend:local
+          imagePullPolicy: Never
+          # Keep PID 1 responsive while the drill suspends only the Java child.
+          command: ["bash", "-ec"]
+          args:
+            - |
+              timeout 90 bash -c 'until exec 3<>/dev/tcp/db/5432; do sleep 2; done'
+              java -jar app.jar &
+              child=$!
+              trap 'kill -CONT "$child" && kill -TERM "$child"; wait "$child"' TERM
+              echo "$child" > /tmp/flow-java.pid
+              wait "$child"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          env:
+            - name: DB_HOST
+              value: db
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: database, key: password }
+            - name: AUTH_ORIGIN
+              value: http://127.0.0.1:38180
+            - name: KEYCLOAK_INTERNAL
+              value: http://keycloak:8080
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "2", memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command:
+                - bash
+                - -ec
+                - 'curl -fsS --max-time 1 http://127.0.0.1:8080/health >/dev/null && exec 3<>/dev/tcp/db/5432'
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
