@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- [Phase 17〜20](docs/specifications/production.md)で検証時の監視・並行準備、USD建ての契約と決済、製造指図と製品原価を追加。V21〜V23を適用。[検証と旧版への切替条件](docs/requirements/phase-17-20-review.md)を参照。
+
 - [Phase 16 災害復旧・総合演習](experiments/recovery/README.md)を追加。専用の別DBサーバーで期末資料を復元し、退避後の支払を照合する。[課題 #100](https://github.com/watanabe-1/enterprise-flow-lab/issues/100)・[検証記録](docs/requirements/phase-16-review.md)。通常環境への移行なし。
 
 - [PR #99](https://github.com/watanabe-1/enterprise-flow-lab/pull/99)で[国内取引の予定日と決算](docs/requirements/phase-11-15-review.md)を追加。倉庫の予定変更、経理の請求書・支払予定、全額返金、年次繰越を扱う。V18〜V20を適用する。[旧版に戻す際の注意](docs/development/domestic-cycle.md#変更を取り消すとき)を参照。

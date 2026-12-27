@@ -34,6 +34,11 @@ class SessionController {
             "ROLE_warehouse"
           ).contains(a.getAuthority())
         ),
+      "warehouse",
+      principal
+        .getAuthorities()
+        .stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_warehouse")),
       "purchasing",
       principal
         .getAuthorities()

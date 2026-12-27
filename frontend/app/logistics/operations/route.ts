@@ -8,9 +8,15 @@ export async function POST(request: NextRequest) {
   const data = await request.json().catch(() => null);
   if (
     !data ||
-    !["partners", "shelves", "accounting/annual", "logistics", "accounting", "closing"].includes(
-      data.path,
-    ) ||
+    ![
+      "production",
+      "partners",
+      "shelves",
+      "accounting/annual",
+      "logistics",
+      "accounting",
+      "closing",
+    ].includes(data.path) ||
     !data.input
   )
     return new Response(null, { status: 400 });

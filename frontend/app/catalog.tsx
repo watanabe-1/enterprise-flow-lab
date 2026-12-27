@@ -5,12 +5,14 @@ export default async function Catalog({
   admin = false,
   purchasing = false,
   logistics = false,
+  warehouse = false,
   accounting = false,
 }: {
   token: string;
   admin?: boolean;
   purchasing?: boolean;
   logistics?: boolean;
+  warehouse?: boolean;
   accounting?: boolean;
 }) {
   let products: Product[] | null = null;
@@ -38,6 +40,9 @@ export default async function Catalog({
           )}
           {(accounting || admin) && <a href="/closing">月締め</a>}
           {accounting && <a href="/accounting">会計と決済</a>}
+          {(warehouse || accounting || purchasing || admin) && (
+            <a href="/production">輸入・生産原価</a>
+          )}
           {logistics && <a href="/logistics">入出庫と在庫</a>}
           {purchasing && <a href="/requests">発注申請</a>}
           <span>青環デバイス商事</span>

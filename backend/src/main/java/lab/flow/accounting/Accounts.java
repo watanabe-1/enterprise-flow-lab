@@ -118,6 +118,13 @@ class Accounts {
       );
       incoming = old.action().equals("PAY");
     } else amount = Long.parseLong(cmd.amount());
+    require(
+      !db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM logistics_doc d JOIN import_contract c ON d.source=c.order_no WHERE d.number=?)",
+        Boolean.class,
+        doc
+      )
+    );
     Item item = ledger.item(doc);
     if (repay) require(item.account().equals("AR") && amount == item.refund());
     else if (!reverse) require(
@@ -165,9 +172,9 @@ class Accounts {
       (-sum(balance) FILTER(WHERE code IN ('AP','REFUND')))::text AS liabilities,
       (-sum(balance) FILTER(WHERE code IN ('SALES','COST')))::text AS gross,
       (-sum(balance) FILTER(WHERE code IN ('SALES','COST','GAIN','LOSS')))::text AS profit,
-      (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j WHERE settlement_id IS NOT NULL) AS cash,
-      (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND i.account='AR') AS receipts,
-      (SELECT coalesce(sum(CASE WHEN j.credit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND i.account='AP') AS payments
+      (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j WHERE settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit)) AS cash,
+      (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit) AND i.account='AR') AS receipts,
+      (SELECT coalesce(sum(CASE WHEN j.credit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit) AND i.account='AP') AS payments
       FROM account_balances
       """
     );
@@ -182,7 +189,7 @@ class Accounts {
       db.queryForObject("SELECT closed_through::text FROM accounting_period", String.class),
       "items",
       db.queryForList(
-        "SELECT document,partner,sku,account,outstanding::text,refund::text FROM open_items ORDER BY document"
+        "SELECT document,partner,sku,account,outstanding::text,refund::text, EXISTS(SELECT 1 FROM logistics_doc d JOIN import_contract c ON d.source=c.order_no WHERE d.number=document) AS imported FROM open_items ORDER BY document"
       ),
       "stock",
       db.queryForList(
@@ -191,7 +198,7 @@ class Accounts {
       "payments",
       db.queryForList(
         """
-        SELECT s.id,s.document,s.action,s.business_date,s.amount::text,s.original,r.id AS reversed_by
+        SELECT s.id,s.document,EXISTS(SELECT 1 FROM import_payment p WHERE p.payment=s.id) AS imported,s.action,s.business_date,s.amount::text,s.original,r.id AS reversed_by
         FROM settlement s LEFT JOIN settlement r ON s.id=r.original ORDER BY s.id DESC
         """
       ),

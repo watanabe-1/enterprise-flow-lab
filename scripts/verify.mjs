@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 
 // Keep the verification database independent of the default development project.
@@ -25,6 +26,7 @@ function fast() {
   run("node", [
     "--test",
     "scripts/git-policy.test.mjs",
+    "scripts/operations.test.mjs",
     "experiments/redeploy/check.test.mjs",
     "experiments/recovery/check.test.mjs",
     "experiments/delivery/evidence.test.mjs",
@@ -39,16 +41,26 @@ function fast() {
   script("security", "secrets");
 }
 
-function integration() {
+async function integration() {
   compose("config", "--quiet");
   script("check-images");
-  compose("-f", "compose.yaml", "-f", ".devcontainer/compose.yaml", "build", "workspace");
+  const prepare = async (...args) => {
+    const child = spawn("docker", ["compose", ...args], { stdio: "inherit" });
+    const [status] = await once(child, "close");
+    if (status !== 0) throw Error("Compose failed: " + args.join(" "));
+  };
+  const results = await Promise.allSettled([
+    prepare("-f", "compose.yaml", "-f", ".devcontainer/compose.yaml", "build", "workspace"),
+    prepare("--profile", "test", "pull", "--policy", "missing", "e2e"),
+  ]);
+  for (const result of results) if (result.status === "rejected") throw result.reason;
   compose("up", "-d", "--build", "--force-recreate", "--wait", "--wait-timeout", "1200");
   compose("exec", "-T", "backend", "cat", "target/site/jacoco/jacoco.csv");
   compose("exec", "-T", "frontend", "bun", "audit", "--audit-level=high");
   script("catalog-proof");
   script("browser");
   script("closing");
+  script("operations");
   script("shipments");
 }
 
@@ -59,7 +71,7 @@ if (!["all", "fast", "integration", "images", "down", "logs"].includes(command))
 if (command === "all" || command === "fast") fast();
 if (command !== "fast" && !existsSync(".env")) script("init");
 if (command !== "fast") script("auth-init");
-if (command === "all" || command === "integration") integration();
+if (command === "all" || command === "integration") await integration();
 if (command === "all" || command === "images") script("security", "images");
 if (command === "logs") compose("logs", "--tail", "100");
 if (command === "down") compose("--profile", "stream", "down");

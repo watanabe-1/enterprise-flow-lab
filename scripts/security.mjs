@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assess } from "./operations.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -72,6 +73,7 @@ export function scanArchive(dir) {
 }
 
 function checkImages() {
+  const blocked = [];
   temporaryDir((dir) => {
     for (const service of ["db", "backend", "frontend", "keycloak", "broker"]) {
       const id = execFileSync(
@@ -103,9 +105,14 @@ function checkImages() {
           "->",
           item.FixedVersion || "no fix listed",
         );
+      const risk = assess(service, findings);
+      console.log(service, risk);
+      if (risk.increased) console.warn("::warning::HIGH increased for " + service);
+      if (risk.blocked) blocked.push(service);
       rmSync(archive);
     }
   });
+  assert.deepEqual(blocked, [], "Review critical OS findings");
 }
 
 if (import.meta.main) {

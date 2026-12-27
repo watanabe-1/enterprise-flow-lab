@@ -71,6 +71,11 @@ public class Ledger {
     );
   }
 
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void requireValuedParts(String product, String component) {
+    for (String sku : new TreeSet<>(List.of(product, component))) require(mode(sku, true));
+  }
+
   private boolean mode(String sku, boolean valued) {
     db.update(
       "INSERT INTO accounting_mode(sku,valued) VALUES(?,?) ON CONFLICT DO NOTHING",
@@ -133,6 +138,34 @@ public class Ledger {
       }
       default -> throw new IllegalStateException();
     }
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public long manufacture(
+    long issue,
+    long completion,
+    String number,
+    String material,
+    String product,
+    String partner,
+    int consumed,
+    int quantity,
+    long labor,
+    long overhead,
+    LocalDate date,
+    String actor
+  ) {
+    require(mode(material, true) && mode(product, true));
+    guard(date);
+    Entry input = new Entry(issue, null, number, material, "", null, date, actor);
+    long amount = cost(input, consumed);
+    require(amount <= Long.MAX_VALUE - labor - overhead);
+    write(input, "MATERIAL", "COST", "GOODS", amount, -consumed);
+    Entry fee = new Entry(completion, null, number, product, "", partner, date, actor);
+    write(fee, "PURCHASE", "COST", "AP", labor + overhead, 0);
+    Entry output = new Entry(completion, null, number, product, "", null, date, actor);
+    write(output, "FINISH", "GOODS", "COST", amount + labor + overhead, quantity);
+    return amount;
   }
 
   private long value(String number, long quantity) {

@@ -82,7 +82,7 @@
 |JaCoCo|品質|実行行の確認|高|採用|0|商品照会|未記録|使用中|CSV生成|[検証手順](../development/quality.md)|
 |Bun Test|品質|サーバー描画の単体検証|高|採用|0|商品照会|未記録|使用中|4例通過|[検証手順](../development/quality.md)|
 |Gitleaks|品質|秘密情報の混入防止|高|採用|0|商品照会|未記録|使用中|架空文字列で検出|[検証手順](../development/quality.md)|
-|Trivy|品質|OS脆弱性の把握|高|採用|0|商品照会|未記録|使用中|3サービス検査|[検証手順](../development/quality.md)|
+|Trivy|品質|OS脆弱性の把握|高|採用|0|商品照会|未記録|使用中|[5サービスの重大度別検査](../requirements/phase-17-20-review.md)|[検証手順](../development/quality.md)|
 |EditorConfig|品質|編集設定の共有|高|採用|0|商品照会|未記録|使用中|設定済|[検証手順](../development/quality.md)|
 |Docusaurus|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
 |GitHub Pages|教材|章間検索と公開手順|高|検証|1|学習教材|未記録|未着手|未検証|[P1](../curriculum/guide.md#p1)|
@@ -162,6 +162,8 @@
 |フェイルオーバー|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
 |災害復旧（DR）|運用|復旧時間と欠損の測定|低|検証|16|国内法人の退避・復元|未記録|実験限定|[検証記録](../requirements/phase-16-review.md)|[P16](../../experiments/recovery/README.md)|
 |タイムアウト|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
-|ヘルスチェック|運用|復旧時間と欠損の測定|低|検証|9|全機能|未記録|未着手|未検証|[P9](../curriculum/guide.md#p9)|
+|ヘルスチェック|運用|サービスの停止と欠落の検出|中|採用|17|検証環境|未記録|使用中|[試験](../requirements/phase-17-20-review.md)|[監視](../../scripts/operations.mjs)|
+|BigDecimal|会計|数量・為替と丸め|中|採用|18|輸入決済|未記録|使用中|[試験](../requirements/phase-17-20-review.md)|[換算](../specifications/production.md)|
+|部品表と実際原価|生産|払出と完成を一括記帳|中|採用|19〜20|外注加工|未記録|使用中|[試験](../requirements/phase-17-20-review.md)|[製造](../curriculum/production.md)|
 |マイクロサービス|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|採用見送り・未実装|[P10](../adr/0022-shipment-totals.md)|
 |Sagaパターン|分散|独立配備と失敗時の補償|低|検証|10|倉庫連携|未記録|未着手|採用見送り・未実装|[P10](../adr/0022-shipment-totals.md)|

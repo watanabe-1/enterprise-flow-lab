@@ -37,6 +37,25 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
   await page.reload();
   await expect(rows).toHaveCount(5);
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await page.getByRole("link", { name: "輸入・生産原価" }).click();
+  await expect(page.getByRole("button", { name: "完成を記録" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "外貨で支払う" })).toHaveCount(0);
+  const denied = await page.evaluate(
+    async (key) =>
+      (
+        await fetch("/logistics/operations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login: "warehouse",
+            path: "production",
+            input: { action: "PAY_USD", key, receipt: "GR-X", rate: "145" },
+          }),
+        })
+      ).status,
+    randomUUID(),
+  );
+  expect(denied).toBe(403);
 });
 
 async function exercisePurchase(browser: Browser, sku: string, priced = false) {
