@@ -62,6 +62,20 @@ export async function verifySettlement(books: Page, sku: string) {
     "2,000",
   ]);
   await expect(journal.locator("tbody tr")).toHaveCount(7);
+  const sale = journal
+    .locator("tbody tr")
+    .filter({ has: books.getByRole("cell", { name: "売上", exact: true }) });
+  const posted = (await sale.locator("td").first().innerText()).match(/\d{4}-\d{2}/)?.[0];
+  expect(posted).toBeTruthy();
   await books.getByRole("combobox", { name: "科目" }).selectOption("BANK");
   await expect(journal.locator("tbody tr")).toHaveCount(3);
+  await books.goto(new URL("/budgets?month=" + posted, books.url()).href);
+  const sales = books
+    .getByRole("article")
+    .filter({ has: books.getByText("売上", { exact: true }) });
+  await expect(sales).toContainText("実績 9,000 円");
+  await sales.locator("summary").click();
+  await expect(sales).toContainText("借方 売掛金 ／ 貸方 売上");
+  await books.getByRole("link", { name: "翌月の予算" }).click();
+  await expect(books.getByRole("button", { name: /の予算を確定/ })).toBeVisible();
 }

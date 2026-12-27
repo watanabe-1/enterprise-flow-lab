@@ -8,12 +8,14 @@ export default function OperationForms({
   path,
   options,
   labels,
+  fixed,
 }: {
   actions: string[];
   login: string;
   path: string;
   options: Record<string, [string, string, string]>;
   labels: Record<string, string>;
+  fixed?: Record<string, string>;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -111,6 +113,9 @@ export default function OperationForms({
               >
                 <h2>{title}</h2>
                 <p>{description}</p>
+                {Object.entries(fixed ?? {}).map(([name, value]) => (
+                  <input type="hidden" key={name} name={name} value={value} />
+                ))}
                 <div>
                   {fields.split(" ").map((field) => (
                     <label key={field}>
