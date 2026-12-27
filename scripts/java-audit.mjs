@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
 import { chmodSync, readdirSync, lstatSync } from "node:fs";
 import { temporaryDir, trivy } from "./security.mjs";
-import { assess } from "./operations.mjs";
+import { assess, checkJarCoverage } from "./operations.mjs";
 
 const docker = (...args) =>
   execFileSync("docker", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }).trim();
@@ -80,6 +80,7 @@ for (const module of ["backend", "experiments/shipments"])
     const packages = report.Results.flatMap((r) => r.Packages ?? []);
     const findings = report.Results.flatMap((r) => r.Vulnerabilities ?? []);
     console.log(module, packages.length, "HIGH/CRITICAL", findings.length);
+    checkJarCoverage(readdirSync(jars), packages);
     assert.ok(packages.some((p) => p.Name === "org.postgresql:postgresql"));
     for (const v of findings)
       console.log(

@@ -42,6 +42,24 @@ export function assess(service, findings, now = Date.now()) {
   return { high, critical, increased: high > baseline[service], blocked };
 }
 
+export function checkJarCoverage(files, packages) {
+  const paths = new Set(packages.filter((p) => p.Name && p.Version).map((p) => p.FilePath));
+  const jars = files.filter((file) => file.endsWith(".jar"));
+  assert.ok(jars.length, "No JAR files to scan");
+  for (const jar of jars) assert.ok(paths.has(jar), "Unanalyzed JAR: " + jar);
+  const vendor = "beam-vendor-grpc-1_69_0-0.1.jar";
+  if (paths.has(vendor))
+    assert.ok(
+      packages.some(
+        (p) =>
+          p.FilePath === vendor &&
+          p.Name === "com.google.guava:guava" &&
+          p.Version === "33.3.1-jre",
+      ),
+      "Recheck bundled Guava analysis",
+    );
+}
+
 export function healthy(states, services) {
   for (const name of services) {
     const rows = states.filter((s) => s.Service === name);

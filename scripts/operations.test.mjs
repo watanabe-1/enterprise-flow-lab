@@ -1,6 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, healthy } from "./operations.mjs";
+import { assess, healthy, checkJarCoverage } from "./operations.mjs";
+test("一部のJARや同梱依存が解析されなければ失敗する", () => {
+  const driver = { FilePath: "driver.jar", Name: "org.postgresql:postgresql", Version: "42.7.15" };
+  const vendor = {
+    FilePath: "beam-vendor-grpc-1_69_0-0.1.jar",
+    Name: "org.apache.beam:beam-vendor-grpc-1_69_0",
+    Version: "0.1",
+  };
+  const guava = {
+    FilePath: vendor.FilePath,
+    Name: "com.google.guava:guava",
+    Version: "33.3.1-jre",
+  };
+  const files = [driver.FilePath, vendor.FilePath];
+  checkJarCoverage(files, [driver, vendor, guava]);
+  assert.throws(() => checkJarCoverage(files, [driver]));
+  assert.throws(() => checkJarCoverage(files, [driver, vendor]));
+  assert.throws(() =>
+    checkJarCoverage(files, [driver, vendor, { ...guava, FilePath: "guava.jar" }]),
+  );
+  assert.throws(() => checkJarCoverage([...files, "other.jar"], [driver, vendor, guava]));
+});
 test("期限内の個別の高リスクだけを許容する", () => {
   const now = Date.parse("2026-12-27");
   for (const [service, known] of [
