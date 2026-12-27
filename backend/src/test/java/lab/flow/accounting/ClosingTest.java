@@ -68,16 +68,29 @@ class ClosingTest {
   Accounts accounts;
 
   @Test
-  void importedPaymentKeyCannotReplayAsDomestic() {
+  void unfinishedMaterialsStayInAssets() {
+    tx.executeWithoutResult(status -> {
+      status.setRollbackOnly();
+      db.update("UPDATE journal SET debit='WIP',kind='SUPPLY' WHERE kind='ISSUE'");
+      var reports = (Map<?, ?>) accounts.view(accountant()).get("reports");
+      assertThat(reports.get("assets")).isEqualTo("12000");
+    });
+  }
+
+  private org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken accountant() {
     var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
       .header("alg", "test")
       .claim("preferred_username", "accounting")
       .subject("accounting")
       .build();
-    var login =
-      new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
-        jwt
-      );
+    return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+      jwt
+    );
+  }
+
+  @Test
+  void importedPaymentKeyCannotReplayAsDomestic() {
+    var login = accountant();
     assertThatThrownBy(() ->
       tx.executeWithoutResult(status -> {
         db.update("INSERT INTO import_contract VALUES('PO-LAB',10,100)");

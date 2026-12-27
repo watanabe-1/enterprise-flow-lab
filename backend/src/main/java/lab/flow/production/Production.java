@@ -194,7 +194,7 @@ public class Production {
         // Read balances in a fresh statement after taking the order lock.
         var balances = db.queryForList("SELECT * FROM subcontract_balance WHERE number=?", number);
         boolean inspect = action.equals("INSPECT");
-        require(inspect == !balances.isEmpty());
+        require(inspect ? balances.size() == 1 : balances.isEmpty());
         if (!action.equals("FINISH")) {
           int count = -qty * (int) w.get("per_unit");
           long fee = 0;
