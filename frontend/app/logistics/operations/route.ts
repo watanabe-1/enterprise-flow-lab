@@ -10,6 +10,7 @@ export async function POST(request: NextRequest) {
     !data ||
     ![
       "production",
+      "assets",
       "partners",
       "shelves",
       "accounting/annual",

@@ -3,6 +3,15 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { newKey } from "../request-key";
 import "./books.css";
+const journalLabels: Record<string, string> = {
+  FX_GAIN: "為替差益",
+  FX_LOSS: "為替差損",
+  MATERIAL: "材料払出",
+  FINISH: "製品振替",
+  SUPPLY: "外注支給",
+  CAPITALIZE: "自社利用へ振替",
+  DEPRECIATION: "減価償却",
+};
 type Entry = { id: number; document: string; amount: string; business_date: string };
 type Board = {
   login: string;
@@ -365,15 +374,7 @@ export default function Books(p: Board) {
                   <br />
                   {j.event_id ? "実績 " + j.event_id : "決済 " + j.settlement_id}{" "}
                   {j.cause && causes[j.cause]}
-                  {j.kind === "FX_GAIN"
-                    ? "為替差益"
-                    : j.kind === "FX_LOSS"
-                      ? "為替差損"
-                      : j.kind === "MATERIAL"
-                        ? "材料払出"
-                        : j.kind === "FINISH"
-                          ? "製品振替"
-                          : ""}
+                  {journalLabels[j.kind] ?? ""}
                 </td>
                 <td>
                   {j.sku} {j.serial}

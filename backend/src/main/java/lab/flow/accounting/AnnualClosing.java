@@ -65,13 +65,13 @@ class AnnualClosing {
       end
     );
     var expected = new HashSet<>(List.of("AR", "AP", "GOODS", "BANK", "REFUND", "RETAINED"));
-    if (
-      db.queryForObject(
-        "SELECT EXISTS(SELECT 1 FROM close_account WHERE period_end=? AND code='WIP')",
-        Boolean.class,
+    expected.addAll(
+      db.queryForList(
+        "SELECT code FROM close_account WHERE period_end=? AND code IN ('WIP','FIXED')",
+        String.class,
         end
       )
-    ) expected.add("WIP");
+    );
     for (var row : rows) require(expected.remove(row.get("account")));
     require(expected.isEmpty());
     require(

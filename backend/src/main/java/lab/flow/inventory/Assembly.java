@@ -86,6 +86,40 @@ public class Assembly {
     );
   }
 
+  public long capitalize(
+    String number,
+    String sku,
+    String warehouse,
+    String bin,
+    String actor,
+    UUID key,
+    LocalDate day
+  ) {
+    check(products.activeForRequest(sku) && !products.serialized(sku));
+    check(
+      db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM shelf WHERE warehouse=? AND bin=?)",
+        Boolean.class,
+        warehouse,
+        bin
+      )
+    );
+    var line = new Line(sku, warehouse, bin, "", -1, null);
+    gate.open(line);
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,actor,warehouse,bin,sku,quantity,state)
+      VALUES(?,'CAPITALIZE',?,?,?,?,1,'DONE')
+      """,
+      number,
+      actor,
+      warehouse,
+      bin,
+      sku
+    );
+    return move(line, "CAPITALIZE", number, actor, key, day);
+  }
+
   public long subcontract(
     String document,
     String source,

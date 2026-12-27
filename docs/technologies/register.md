@@ -6,6 +6,10 @@
 
 [V26](../../backend/src/main/resources/db/migration/V26__closing_accounts.sql)で月ごとの科目を保存し、[V27](../../backend/src/main/resources/db/migration/V27__subcontract.sql)で外注支給・検収明細と残高照合を追加する。新規の外部依存はない。[外注条件と切戻し](../adr/0027-subcontract.md)、[過年度の回帰](../../backend/src/test/java/lab/flow/accounting/ClosingTest.java)、[分割検収の回帰](../../backend/src/test/java/lab/flow/inventory/ProductionTest.java)を合わせて確認する。
 
+## Phase 22 固定資産
+
+[V28](../../backend/src/main/resources/db/migration/V28__fixed_assets.sql)で固定資産台帳、償却予定、月別の一意制約と照合を追加した。新しい依存やサービスは使わない。[操作例と切戻し](../specifications/fixed-assets.md)を参照。
+
 ## 2026-12-27 予定日の遅延表示
 
 統合先は `feat/agent-integration` の `f89cf3538700b2df4083a3da990745b5630b2a73`。旧ブランチ `ci/reduce-verification-cost` の末尾2件（`60907de`、`3de724c`）と差分を照合した。SQL照合の集約、出荷検証中の不要なサービスの停止、ブラウザ試験の分割は統合先に反映済み。商品・補充の個別検査には営業日も加わっているため、旧コミットの再適用は不要。

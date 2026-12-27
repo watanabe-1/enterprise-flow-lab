@@ -38,6 +38,10 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
   await page.reload();
   await expect(rows).toHaveCount(5);
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await page.getByRole("link", { name: "固定資産" }).click();
+  await expect(page.getByRole("button", { name: "自社利用に振り替える" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "使用を開始する" })).toHaveCount(0);
+  await page.getByRole("link", { name: "商品マスタ" }).click();
   await page.getByRole("link", { name: "輸入・生産原価" }).click();
   await expect(page.getByRole("button", { name: "完成を記録" })).toBeVisible();
   await expect(page.getByRole("button", { name: "外貨で支払う" })).toHaveCount(0);

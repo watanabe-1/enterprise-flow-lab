@@ -35,6 +35,8 @@ class CatalogSecurity {
           .hasAnyRole("accounting", "admin")
           .requestMatchers("/api/production")
           .hasAnyRole("purchasing", "warehouse", "accounting", "admin")
+          .requestMatchers("/api/assets")
+          .hasAnyRole("warehouse", "accounting")
           .requestMatchers("/api/delivery-dates")
           .hasRole("warehouse")
           .requestMatchers(HttpMethod.GET, "/api/calendar")
