@@ -4,6 +4,8 @@
 
 結合検査では[総合演習](../requirements/phase-25-cycle.md)の専用DBに対する `EnterpriseCycleTest` の実行件数と `Cycle verified` を確認する。通常のAPIビルドでの条件付きスキップと区別する。
 
+続けて[復旧試験](../requirements/phase-26-recovery.md)の HOLD、復元先の `CycleReadbackTest` 1件成功、`Cycle recovery verified` の数値、最後に結合検査全体の成功を確認する。
+
 通常は[CI](../../.github/workflows/ci.yml)のGitHubホスト型Ubuntuランナーで実行する。PCのDocker、JDK、Bunは不要。Push前に `git status --short`、`git diff --cached`、未送信のコミットと送信先を確認する。認証情報や実データは送信しない。作業ブランチへのPushには本人の許可が必要。
 
 1. PRがある場合はその更新時のCIを確認する。PRのない作業ブランチはPushだけでは起動しない。送信済みブランチで次を実行する。履歴の先頭が別のコミットなら結果を流用しない。
