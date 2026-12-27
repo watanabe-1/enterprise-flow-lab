@@ -154,6 +154,14 @@ class ProductionTest {
       "actual=null"
     );
     checkClose();
+    db.update("UPDATE bill_material SET standard=900 WHERE product='KIT-X'");
+    assertThat(db.queryForList("SELECT reason FROM close_problems", String.class)).containsExactly(
+      "BOM"
+    );
+    db.update("UPDATE bill_material SET standard=800 WHERE product='KIT-X'");
+    db.update("UPDATE work_order SET partner='HOKA' WHERE number=?", order);
+    assertThat(db.queryForList("SELECT reason FROM close_problems", String.class)).contains("PLAN");
+    db.update("UPDATE work_order SET partner='HAZUKI' WHERE number=?", order);
     db.update("UPDATE work_order SET material=material+1");
     db.update("UPDATE import_payment SET rate=rate+1");
     assertThat(db.queryForList("SELECT reason FROM close_problems", String.class)).contains(

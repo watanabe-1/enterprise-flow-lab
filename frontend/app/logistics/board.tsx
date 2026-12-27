@@ -552,7 +552,7 @@ export default function Board(p: Info) {
         )}
         {(p.purchasing || p.sales) && (
           <p>
-            初回の発注・受注でSKUの方式が決まります。会計実習は毎回単価を入力し、従来の数量演習は空欄にしてください。
+            部品表に登録した製品と材料は初回から単価が必要です。その他の商品は初回の発注・受注で方式が決まります。会計実習は毎回単価を入力し、数量のみの演習は空欄にしてください。
           </p>
         )}
         {(p.warehouse || p.admin) && <Counts {...p} send={sendCount} />}
