@@ -1,8 +1,9 @@
+import { project } from "./quality-project.mjs";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 
-if (process.env.COMPOSE_PROJECT_NAME !== "efl-quality")
+if (process.env.COMPOSE_PROJECT_NAME !== project)
   throw Error("Only the isolated quality project is supported");
 function sql(input) {
   return execFileSync(

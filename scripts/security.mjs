@@ -1,3 +1,4 @@
+import { scanCache } from "./quality-project.mjs";
 import assert from "node:assert/strict";
 import { assess } from "./operations.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -52,7 +53,7 @@ export function scanArchive(dir) {
       "-v",
       dir + ":/scan:ro",
       "-v",
-      "efl-trivy-cache:/root/.cache/trivy",
+      scanCache + ":/root/.cache/trivy",
       trivy,
       "image",
       "--input",
