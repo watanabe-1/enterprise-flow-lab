@@ -1,0 +1,24 @@
+.consolidation .trial-scroll {
+  overflow-x: auto;
+}
+.consolidation table {
+  width: 100%;
+  background: white;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.consolidation td,
+.consolidation th {
+  padding: 0.7rem;
+  text-align: right;
+  border-bottom: 1px solid #c8dcd8;
+}
+.consolidation th:first-child {
+  text-align: left;
+}
+.consolidation thead,
+.consolidation td:last-child {
+  background: #e7f5f1;
+  font-weight: 600;
+}

@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
       "production",
       "assets",
       "budgets",
+      "consolidation",
       "partners",
       "shelves",
       "accounting/annual",
