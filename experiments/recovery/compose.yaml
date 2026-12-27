@@ -1,0 +1,39 @@
+services:
+  db:
+    ports: !reset []
+  keycloak:
+    ports: !reset []
+  frontend:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    environment:
+      DB_HOST: ${DR_DATABASE:?}
+      CATALOG_WRITE_TESTS: "false"
+    volumes:
+      - recovery-app:/workspace/backend/target
+    command:
+      - sh
+      - -ec
+      - |
+        if [ "$$DB_HOST" = db ]; then mvn -B -ntp -DskipTests package; fi
+        exec java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar
+  standby:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: flow
+      POSTGRES_DB: flow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - recovery-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "flow", "-d", "flow"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  e2e:
+    volumes:
+      - ./experiments/recovery/browser.mjs:/workspace/frontend/browser.mjs:ro
+volumes:
+  recovery-app:
+  recovery-data:

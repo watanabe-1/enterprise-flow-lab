@@ -167,3 +167,7 @@
 ## P11〜15
 
 [国内取引の実習](domestic-cycle.md)で営業日、分納、取引先別請求、返金、年次繰越を順に扱う。[仕様と入力例](../specifications/domestic-cycle.md) → [操作](../development/domestic-cycle.md) → [テスト記録](../requirements/phase-11-15-review.md)。
+
+## P16
+
+[復旧時の予測欄](recovery.md)で、退避時点と最新の支払後の残高を分けて考える。[別サーバーへの復元](../../experiments/recovery/README.md)で差異を検出し、[時間と再開条件](../requirements/phase-16-goal.md)を照合する。
