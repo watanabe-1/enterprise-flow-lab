@@ -25,15 +25,16 @@
 
 ## 変更中の検証
 
-リポジトリのルートで実行する。単体検査は既存のBunとComposeを使う。ホストへのJava導入は不要だが、補充計算にはDockerの起動と初回の依存取得が必要になる。
+リポジトリのルートで実行する。単体検査は既存のBunとComposeを使う。ホストへのJava導入は不要だが、営業日と補充計算にはDockerの起動と初回の依存取得が必要になる。
 
 |コマンド|検証対象|含まないもの|
 |---|---|---|
 |`node scripts/verify.mjs unit catalog`|[商品画面](../../frontend/tests/catalog.test.jsx)の0件、取得失敗、タイムアウト、表示|Docker、登録API、実ブラウザ|
 |`node scripts/verify.mjs unit planning`|[移動平均](../../backend/src/test/java/lab/flow/planning/MovingAverageTest.java)の丸め、ゼロ、異常入力と[物流へのJava依存](../../backend/src/test/java/lab/flow/architecture/PlanningBoundaryTest.java)|DB、日付境界、補充API|
-|`node scripts/verify.mjs unit`|上記2組を順に実行。失敗時はそこで停止|その他の業務、結合試験|
+|`node scripts/verify.mjs unit calendar`|[予定表示](../../frontend/tests/schedule.test.jsx)と[受付日の境界](../../backend/src/test/java/lab/flow/calendar/BusinessCalendarTest.java)|DB、API、実ブラウザ|
+|`node scripts/verify.mjs unit`|上記3組を画面、Javaの順に実行。失敗時はそこで停止|その他の業務、結合試験|
 
-補充計算は[共通手順](../development/quality.md)と同じ初期設定を行い、一時コンテナでMavenを実行する。DBと認証サービスは起動しない。商品画面は固定ロックファイルで依存を準備する。レビュー前には共通手順で全検査する。リンクの変更は `node scripts/docs.mjs` で検証できる。
+営業日と補充計算は[共通手順](../development/quality.md)と同じ初期設定を行い、一時コンテナでMavenを実行する。DBと認証サービスは起動しない。商品画面は固定ロックファイルで依存を準備する。レビュー前には共通手順で全検査する。リンクの変更は `node scripts/docs.mjs` で検証できる。
 
 ## 引き継ぎの例
 

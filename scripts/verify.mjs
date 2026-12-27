@@ -20,8 +20,11 @@ function run(executable, args, cwd = ".") {
 const compose = (...args) => run("docker", ["compose", ...args]);
 const script = (name, ...args) => run("node", ["scripts/" + name + ".mjs", ...args]);
 
-function catalogUnit() {
-  run("bun", ["test", "--coverage", "tests/catalog.test.jsx"], "frontend");
+function screenUnit(area) {
+  const tests = [];
+  if (!area || area === "catalog") tests.push("tests/catalog.test.jsx");
+  if (!area || area === "calendar") tests.push("tests/schedule.test.jsx");
+  run("bun", ["test", "--coverage", ...tests], "frontend");
 }
 
 function fast() {
@@ -46,7 +49,7 @@ function fast() {
   run("ghalint", ["run"]);
   run("pinact", ["run", "--fix=false", "--no-api"]);
   run("zizmor", ["--offline", ".github/workflows"]);
-  catalogUnit();
+  screenUnit();
   run("bun", ["run", "typecheck"], "frontend");
   script("security", "secrets");
 }
@@ -86,16 +89,19 @@ function prepareCompose() {
 
 const [command = "all", area, ...extra] = process.argv.slice(2);
 if (command === "unit") {
-  if (extra.length || (area !== undefined && !["catalog", "planning"].includes(area))) {
-    throw Error("Expected unit [catalog|planning]");
+  if (extra.length || (area !== undefined && !["catalog", "planning", "calendar"].includes(area))) {
+    throw Error("Expected unit [catalog|planning|calendar]");
   }
-  if (!area || area === "catalog") {
+  if (area !== "planning") {
     run("bun", ["install", "--frozen-lockfile"], "frontend");
-    catalogUnit();
+    screenUnit(area);
   }
-  if (!area || area === "planning") {
+  if (area !== "catalog") {
     prepareCompose();
-    const maven = ["mvn", "-B", "-ntp", "-Dtest=MovingAverageTest,PlanningBoundaryTest", "test"];
+    const tests = [];
+    if (!area || area === "planning") tests.push("MovingAverageTest", "PlanningBoundaryTest");
+    if (!area || area === "calendar") tests.push("BusinessCalendarTest");
+    const maven = ["mvn", "-B", "-ntp", "-Dtest=" + tests.join(","), "test"];
     compose("run", "--rm", "--no-deps", "-T", "backend", ...maven);
   }
 } else if (!["all", "fast", "integration", "images", "down", "logs"].includes(command)) {

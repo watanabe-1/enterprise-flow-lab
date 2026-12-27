@@ -35,7 +35,7 @@ node scripts/smoke.mjs
 
 ## 変更の検証
 
-[業務別の変更ガイド](docs/modules/README.md)から仕様、実装、テストをたどれる。商品画面と補充計算だけを確認する場合は `node scripts/verify.mjs unit` を使う。
+[業務別の変更ガイド](docs/modules/README.md)から仕様、実装、テストをたどれる。商品画面・営業日・補充計算をまとめて確認する場合は `node scripts/verify.mjs unit` を使う。
 
 ホストのaquaで開発ツールを準備し、ルートで `node scripts/verify.mjs` を実行する。検証用のDBとポートを使い、整形、単体・結合・ブラウザテスト、依存・OSパッケージ検査を行う。終了は `node scripts/verify.mjs down`。
 

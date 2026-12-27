@@ -7,7 +7,7 @@
 |目的|コマンド|期待値|
 |---|---|---|
 |全検査| `node scripts/verify.mjs` |下記のfast、integration、imagesが順に成功|
-|変更中の個別検査| [業務別の変更ガイド](../modules/README.md#変更中の検証) |商品画面と補充計算・設計境界をDB起動なしで確認。[並列実行できる組み合わせ](agent-review.md)は商品画面と補充の各1本|
+|変更中の個別検査| [業務別の変更ガイド](../modules/README.md#変更中の検証) |商品画面、営業日、補充計算・設計境界をDB起動なしで確認。営業日は画面とJavaの両方を実行する。[並列実行できる組み合わせ](agent-review.md)は商品画面と補充の各1本|
 |静的検査・単体| `node scripts/verify.mjs fast` |固定依存を取得し、整形・文書・Git規約・Actions・画面単体・型・秘密情報を確認|
 |結合・E2E| `node scripts/verify.mjs integration` |開発イメージ構築、DB起動、Maven verify、画面ビルド、Bun監査、5件照合、Chromium操作に成功|
 |イメージ検査| `node scripts/verify.mjs images` |integration後に停止済みも含めてKeycloak・Kafkaを含む5イメージとAPI・出荷演習の依存JARの検査結果が出る。[対応基準](../../SECURITY.md)で判定|

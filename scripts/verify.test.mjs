@@ -27,7 +27,7 @@ async function invoke(t, ...args) {
   }
 }
 
-test("unit runs both suites in order and supports each independently", async (t) => {
+test("unit runs all suites in order and supports each independently", async (t) => {
   const catalog = await invoke(t, "catalog");
   assert.deepEqual(catalog, [
     ["bun", "install", "--frozen-lockfile"],
@@ -53,7 +53,14 @@ test("unit runs both suites in order and supports each independently", async (t)
       ],
     ],
   );
-  assert.deepEqual(await invoke(t), [...catalog, ...planning]);
+  const calendar = await invoke(t, "calendar");
+  assert.deepEqual(calendar[1], ["bun", "test", "--coverage", "tests/schedule.test.jsx"]);
+  assert.ok(calendar.at(-1).includes("-Dtest=BusinessCalendarTest"));
+  const all = await invoke(t);
+  assert.deepEqual(all[1], [...catalog[1], "tests/schedule.test.jsx"]);
+  assert.ok(
+    all.at(-1).includes("-Dtest=MovingAverageTest,PlanningBoundaryTest,BusinessCalendarTest"),
+  );
 });
 
 test("unit rejects unknown and extra arguments", async (t) => {

@@ -8,6 +8,36 @@ import org.junit.jupiter.api.Test;
 class BusinessCalendarTest {
 
   @Test
+  void lastRegisteredDayRemainsOpenWhenTheNextBusinessDayIsUnknown() {
+    var day = LocalDate.of(2099, 12, 31);
+    var cutoff = day.atTime(17, 0);
+    assertThat(BusinessCalendar.plan(cutoff.minusSeconds(1))).isEqualTo(
+      new BusinessCalendar.Plan(day, 2, "OPEN", day)
+    );
+    var afterCutoff = new BusinessCalendar.Plan(day, 2, "OPEN", null);
+    assertThat(BusinessCalendar.plan(cutoff)).isEqualTo(afterCutoff);
+    assertThat(BusinessCalendar.plan(cutoff.plusSeconds(1))).isEqualTo(afterCutoff);
+  }
+
+  @Test
+  void unregisteredDayHasNoSchedule() {
+    for (var day : new LocalDate[] { LocalDate.of(1969, 12, 31), LocalDate.of(2100, 1, 1) }) {
+      var plan = BusinessCalendar.plan(day.atStartOfDay());
+      assertThat(plan.confirmedDay()).isEqualTo(day);
+      assertThat(plan.status()).isEqualTo("MISSING");
+      assertThat(plan.earliest()).isNull();
+    }
+  }
+
+  @Test
+  void closedDayKeepsItsConfirmationDateAndHasANextBusinessDay() {
+    var saturday = LocalDate.of(2026, 4, 4);
+    assertThat(BusinessCalendar.plan(saturday.atTime(10, 0))).isEqualTo(
+      new BusinessCalendar.Plan(saturday, 2, "CLOSED", LocalDate.of(2026, 4, 6))
+    );
+  }
+
+  @Test
   void cutoffAndReplay() {
     var day = LocalDate.of(2026, 4, 3);
     assertThat(BusinessCalendar.plan(day.atTime(16, 59, 59)).earliest()).isEqualTo(day);
