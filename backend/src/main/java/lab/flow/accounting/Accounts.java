@@ -85,6 +85,13 @@ class Accounts {
     if (!prior.isEmpty()) {
       var p = prior.getFirst();
       require(
+        !db.queryForObject(
+          "SELECT EXISTS(SELECT 1 FROM import_payment WHERE payment=?)",
+          Boolean.class,
+          p.id()
+        )
+      );
+      require(
         cmd.action().equals(p.action()) &&
           (reverse
             ? cmd.original().equals(p.original())

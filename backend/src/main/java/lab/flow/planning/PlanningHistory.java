@@ -97,6 +97,7 @@ class PlanningHistory {
     db.query(
       """
       SELECT e.warehouse,e.sku,sum(CASE
+      WHEN e.action IN ('CONSUME','BUILD') THEN 0
       WHEN j.credit IN ('SALES','COST') THEN j.amount
       WHEN j.debit IN ('SALES','COST') THEN -j.amount ELSE 0 END)::text AS gross
       FROM journal j JOIN logistics_event e ON e.id=j.event_id

@@ -155,7 +155,7 @@ public class Ledger {
     LocalDate date,
     String actor
   ) {
-    require(mode(material, true) && mode(product, true));
+    requireValuedParts(product, material);
     guard(date);
     Entry input = new Entry(issue, null, number, material, "", null, date, actor);
     long amount = cost(input, consumed);

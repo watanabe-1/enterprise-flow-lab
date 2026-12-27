@@ -29,6 +29,42 @@ class PlanningHistoryTest {
   }
 
   @Test
+  void manufacturingTransferDoesNotCreateSkuMargin() {
+    load("closing");
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,actor,partner_id,warehouse,bin,sku,quantity,state)
+      VALUES('MO-TEST','BUILD','warehouse','HAZUKI','E01','A-01','CLOSE-LAB',2,'DONE')
+      """
+    );
+    db.update(
+      """
+      INSERT INTO logistics_event(actor,action,request_key,payload,number,current_state,business_date,occurred_at,
+      warehouse,bin,sku,serial,waiting,isolated,available,reserved)
+      SELECT 'warehouse',kind,gen_random_uuid(),'{}','MO-TEST','DONE','2024-02-10','2024-02-10 10:00+09',
+      'E01','A-01',sku,'',0,0,delta,0
+      FROM (VALUES('CONSUME','AC-001',-4),('BUILD','CLOSE-LAB',2)) x(kind,sku,delta)
+      """
+    );
+    db.update(
+      """
+      INSERT INTO journal(event_id,kind,document,sku,serial,business_date,actor,debit,credit,amount,units)
+      SELECT e.id,x.kind,e.number,e.sku,e.serial,e.business_date,e.actor,x.debit,x.credit,x.amount,x.units
+      FROM logistics_event e JOIN (VALUES ('CONSUME','MATERIAL','COST','GOODS',1200,-4),
+      ('BUILD','PURCHASE','COST','AP',500,0),('BUILD','FINISH','GOODS','COST',1700,2))
+      x(action,kind,debit,credit,amount,units) USING(action) WHERE e.number='MO-TEST'
+      """
+    );
+    var day = LocalDate.of(2024, 2, 10);
+    var material = new Key("E01", "AC-001");
+    var product = new Key("E01", "CLOSE-LAB");
+    assertThat(history.gross(day, day)).containsEntry(material, "0").containsEntry(product, "0");
+    assertThat(history.gross(day, day.plusDays(2)))
+      .containsEntry(material, "0")
+      .containsEntry(product, "3000");
+  }
+
+  @Test
   void shipmentCutoffUsesBothBusinessDateAndTokyoMidnight() {
     load("planning");
     db.update(

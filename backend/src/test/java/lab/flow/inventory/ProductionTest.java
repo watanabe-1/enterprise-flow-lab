@@ -265,6 +265,38 @@ class ProductionTest {
   }
 
   @Test
+  void committedOrderSurvivesRetirement(@Autowired org.mybatis.spring.SqlSessionTemplate session) {
+    receipt();
+    receipt();
+    String order = plan();
+    db.update("UPDATE product SET retired=true WHERE sku='PART-X'");
+    db.update("UPDATE partner_role SET stopped=true WHERE partner_id='HAZUKI' AND role='SUPPLIER'");
+    // The direct fixture writes bypass MyBatis. Simulate a new request inside the rollback-only test.
+    session.clearCache();
+    run("warehouse", command("START", "number", order));
+    run("warehouse", command("FINISH", "number", order, "labor", "300", "overhead", "200"));
+    assertThat(value("SELECT available FROM inventory_balance WHERE sku='KIT-X'")).isEqualTo(2);
+    assertThatThrownBy(() ->
+      run(
+        "admin",
+        command(
+          "PLAN",
+          "product",
+          "KIT-X",
+          "quantity",
+          "2",
+          "partner",
+          "HAZUKI",
+          "warehouse",
+          "E01",
+          "bin",
+          "A-01"
+        )
+      )
+    ).isInstanceOf(ResponseStatusException.class);
+  }
+
+  @Test
   void unvaluedComponent() {
     db.update("UPDATE accounting_mode SET valued=false WHERE sku='PART-X'");
     assertThatThrownBy(this::plan).isInstanceOf(ResponseStatusException.class);

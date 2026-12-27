@@ -42,6 +42,11 @@ public class Imports {
   }
 
   public void pay(String receipt, String actor, UUID key, BigDecimal rate, LocalDate date) {
+    db.queryForObject(
+      "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
+      Object.class,
+      "payment/" + actor + "/" + key
+    );
     ledger.guard(date);
     var values = db.queryForList(
       """

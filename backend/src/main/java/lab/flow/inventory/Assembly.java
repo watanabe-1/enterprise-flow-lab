@@ -101,8 +101,7 @@ public class Assembly {
     UUID key,
     LocalDate date
   ) {
-    validate(product, component);
-    site(partner, warehouse, bin, date);
+    // The order committed the supplier and products. Retirement blocks new plans only.
     var input = new Line(component, warehouse, bin, "", -consumed, null);
     var output = new Line(product, warehouse, bin, "", quantity, partner);
     var lines = new ArrayList<>(List.of(input, output));
