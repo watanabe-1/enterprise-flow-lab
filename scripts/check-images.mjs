@@ -16,7 +16,7 @@ assert.equal(maven[0], maven[1]);
 const db = readFileSync("containers/postgres/Dockerfile", "utf8").match(
   /^FROM postgres:([\d.]+)-alpine[\d.]+$/m,
 );
-assert.ok(db && images.includes("efl-postgres:" + db[1] + "-local"));
+assert.ok(db && images.some((image) => image.endsWith("-postgres:" + db[1] + "-local")));
 const java = readFileSync("backend/pom.xml", "utf8").match(
   /<java.version>(\d+)<\/java.version>/,
 )?.[1];

@@ -19,7 +19,7 @@ services:
         if [ "$$DB_HOST" = db ]; then mvn -B -ntp -DskipTests package; fi
         exec java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar
   standby:
-    image: efl-postgres:17.12-local
+    image: ${COMPOSE_PROJECT_NAME}-postgres:17.12-local
     pull_policy: never
     environment:
       POSTGRES_USER: flow

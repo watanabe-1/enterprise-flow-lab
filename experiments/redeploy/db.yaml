@@ -36,7 +36,7 @@ spec:
       containers:
         - name: db
           imagePullPolicy: Never
-          image: efl-postgres:17.12-local
+          image: efl-p7-postgres:17.12-local
           env:
             - { name: POSTGRES_USER, value: flow }
             - { name: POSTGRES_DB, value: flow }

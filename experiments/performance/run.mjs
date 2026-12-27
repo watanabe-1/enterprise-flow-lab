@@ -25,7 +25,7 @@ function measure(size) {
     "--memory=1g",
     "-e",
     "POSTGRES_HOST_AUTH_METHOD=trust",
-    "efl-postgres:17.12-local",
+    "efl-quality-postgres:17.12-local",
     "-c",
     "listen_addresses=127.0.0.1",
   );

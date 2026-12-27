@@ -19,7 +19,10 @@ const app = (name) => pod(name).containers[0];
 test("Composeと開発環境で検証したイメージの版を維持する", () => {
   const compose = Bun.YAML.parse(readFileSync(dir + "/../../compose.yaml", "utf8"));
   for (const name of ["db", "keycloak"]) {
-    assert.equal(app(name).image, compose.services[name].image);
+    assert.equal(
+      app(name).image,
+      compose.services[name].image.replace("${COMPOSE_PROJECT_NAME}", "efl-p7"),
+    );
   }
   const bases = (file) =>
     new Set(

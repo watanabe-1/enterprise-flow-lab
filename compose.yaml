@@ -42,7 +42,7 @@ services:
 
   db:
     security_opt: ["no-new-privileges:true"]
-    image: efl-postgres:17.12-local
+    image: ${COMPOSE_PROJECT_NAME}-postgres:17.12-local
     build: ./containers/postgres
     pull_policy: never
     environment:
