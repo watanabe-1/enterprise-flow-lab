@@ -53,4 +53,10 @@ test("月締めの担当と確定額を照合する", async ({ browser }) => {
   await p.getByLabel("事業年度（1月〜12月）").fill("2024");
   await p.getByRole("button", { name: "決算を照合" }).click();
   await expect(p.getByRole("main").getByRole("alert")).toContainText("12月まで");
+  await p.goto("http://frontend:3000/consolidation?month=2024-02");
+  await expect(p.getByRole("article").filter({ hasText: "GI-LAB" })).toContainText(
+    "子会社の報告なし",
+  );
+  await expect(p.getByRole("table", { name: "連結試算表" })).toHaveCount(0);
+  await expect(p.getByRole("button", { name: /子会社報告を記録/ })).toBeVisible();
 });

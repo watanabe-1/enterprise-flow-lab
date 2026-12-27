@@ -14,6 +14,8 @@
 
 ## 国内取引・生産への拡張
 
+- [2社の連結](../specifications/consolidation.md)は[子会社報告](../../backend/src/main/java/lab/flow/accounting/Consolidation.java)、[消去前後の画面](../../frontend/app/consolidation/page.tsx)、[差異検査](../../backend/src/test/java/lab/flow/accounting/ConsolidationTest.java)で確認する。
+
 - [予算と実績](../specifications/budgets.md)は[月別の確定と照会](../../backend/src/main/java/lab/flow/accounting/Budgets.java)、[画面](../../frontend/app/budgets/page.tsx)、[実DB試験](../../backend/src/test/java/lab/flow/accounting/BudgetTest.java)、[売上明細への遷移](../../frontend/tests/settlement.ts)を確認する。
 
 - [固定資産](../specifications/fixed-assets.md)は[台帳](../../backend/src/main/java/lab/flow/accounting/FixedAssets.java)、[画面](../../frontend/app/assets/page.tsx)、[締め入力](../../backend/src/main/java/lab/flow/accounting/CloseSnapshot.java)、[実DB試験](../../backend/src/test/java/lab/flow/accounting/FixedAssetsTest.java)で追う。
