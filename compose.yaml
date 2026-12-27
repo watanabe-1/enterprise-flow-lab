@@ -75,7 +75,7 @@ services:
       AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:8180}
       CATALOG_WRITE_TESTS: ${CATALOG_WRITE_TESTS:-false}
       DB_PASSWORD: ${DB_PASSWORD}
-    command: ["sh", "-ec", "mvn -B -ntp clean verify && java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar"]
+    command: ["sh", "-ec", "mvn -B -ntp clean verify && exec java -jar target/enterprise-flow-lab-0.1.0-SNAPSHOT.jar"]
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
     depends_on:
       keycloak:
