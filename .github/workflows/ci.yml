@@ -37,6 +37,8 @@ jobs:
         run: node scripts/verify.mjs fast
       - name: Build and test PostgreSQL, API, frontend and Chromium
         id: integration
+        env:
+          EFL_STOP_AFTER_FIXTURE: "true"
         run: node scripts/verify.mjs integration
       - name: Scan runtime OS packages and Java dependencies
         run: node scripts/verify.mjs images

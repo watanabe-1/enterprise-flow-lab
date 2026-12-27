@@ -1,5 +1,13 @@
 # ロードマップ
 
+## AIとの分担
+
+2026年12月27日、分納後の予定日当日と翌日の遅延表示を含む[統合ブランチの検証結果](docs/technologies/register.md#2026-12-27-予定日の遅延表示)を確認した。
+
+標準の検証先は[GitHub Actions](docs/development/quality.md#クラウドでの検証)。Codexで編集とレビューを行い、重い検証はGitHubのランナーで実行する。Codex Cloudへの実装移管は保留する。
+
+[業務別の変更ガイド](docs/modules/README.md)から調査し、[独立した作業ツリーとレビュー手順](docs/development/agent-review.md)で検証する。[営業日の追加ケース](docs/requirements/business-date-cases.md)は既存の演習条件と本人の判断を分ける。登録期間末の予定表示を[分担開発と相互レビュー](docs/development/agent-review.md#営業日の表示を分担した例)で検証した。
+
 ## Phase 20.1〜20.5 セキュリティ保守
 
 [棚卸し、更新、監査の自動化、権限分離、回帰検査](docs/requirements/phase-20-maintenance.md)。次回の例外再判定は2027年1月4日まで。

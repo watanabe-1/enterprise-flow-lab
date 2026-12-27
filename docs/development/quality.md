@@ -1,19 +1,53 @@
 # 商品管理・発注申請・入出庫の品質基準
 
+## クラウドでの検証
+
+通常は[CI](../../.github/workflows/ci.yml)のGitHubホスト型Ubuntuランナーで実行する。PCのDocker、JDK、Bunは不要。Push前に `git status --short`、`git diff --cached`、未送信のコミットと送信先を確認する。認証情報や実データは送信しない。作業ブランチへのPushには本人の許可が必要。
+
+1. PRがある場合はその更新時のCIを確認する。PRのない作業ブランチはPushだけでは起動しない。送信済みブランチで次を実行する。履歴の先頭が別のコミットなら結果を流用しない。
+2. 実行ページの対象SHAと `git rev-parse HEAD` を照合する。PRの検査ではPRの最新ヘッドと対応を確認する。fast、integration、images、終了処理の結果を読み、失敗・中止・未実行を区別する。
+3. 失敗時は対象ステップのログを確認し、修正を別コミットで検証する。認証や利用枠で止まった場合は条件を報告する。PCでの代替実行は本人の希望がある場合に限る。
+
+```sh
+git status -sb
+git rev-parse HEAD
+gh workflow run ci.yml --ref "$(git branch --show-current)"
+gh run list --workflow ci.yml --branch "$(git branch --show-current)" --event workflow_dispatch --limit 5
+```
+
+対象の実行番号で `gh run view RUN_ID --json headSha,status,conclusion,jobs,url` を確認する。[手動起動の仕様](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)と[料金条件](https://docs.github.com/en/actions/concepts/billing-and-usage)を参照。公開リポジトリの標準ランナーを使う。非公開化、追加課金、ランナーの変更は事前に確認する。
+
+Codexで編集と差分レビューを行い、コミット前に変更点と送信先をプレビューする。Codex Cloudへの接続は不要。検証結果の正本はGitHub Actionsの実行URLと対象SHAとする。
+
 ## 共通の操作
+
+以下はCI内部のコマンドと、本人がローカル実習を希望した場合の手順。
 
 リポジトリのルートで実行する。ホストにGit、[aquaのCLI](tool-versions.md)、Linuxコンテナを実行できるDocker Composeが必要。Windows PowerShellとUbuntuのCIで同じスクリプトを呼ぶ。Dev Container内での開発手順は[こちら](local.md)。
 
 |目的|コマンド|期待値|
 |---|---|---|
 |全検査| `node scripts/verify.mjs` |下記のfast、integration、imagesが順に成功|
+|変更中の個別検査| [業務別の変更ガイド](../modules/README.md#変更中の検証) |商品画面、営業日、補充計算・設計境界をDB起動なしで確認。営業日は画面とJavaの両方を実行する。[並列実行できる組み合わせ](agent-review.md)は商品画面と補充の各1本|
 |静的検査・単体| `node scripts/verify.mjs fast` |固定依存を取得し、整形・文書・Git規約・Actions・画面単体・型・秘密情報を確認|
 |結合・E2E| `node scripts/verify.mjs integration` |開発イメージ構築、DB起動、Maven verify、画面ビルド、Bun監査、5件照合、Chromium操作に成功|
-|イメージ検査| `node scripts/verify.mjs images` |integration起動中にKeycloak・Kafkaを含む5イメージとAPI・出荷演習の依存JARの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
+|イメージ検査| `node scripts/verify.mjs images` |integration後に停止済みも含めてKeycloak・Kafkaを含む5イメージとAPI・出荷演習の依存JARの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
 |障害調査・終了| `node scripts/verify.mjs logs`、`node scripts/verify.mjs down` |検証用サービスだけを対象にする。ボリュームは維持|
 |整形・再検査| `node scripts/format.mjs --write`、`node scripts/format.mjs` |事前にfrontendでbun install --frozen-lockfile。再整形で差分なし|
 
-検証用Compose名はefl-quality、ポートは28080、23000、28180。通常開発用のDBとは別に初回作成し、以後は再利用する。同一ホストで検証を並行起動しない。CIは新規ランナーで空DBを検証する。初回だけ.envと認証ファイルを作成し、既存の値は上書きしない。別のクローンで同名の検証用ボリュームを使う場合は資格情報の不一致に注意する。手元の.envをコピーして公開しない。
+既定の作業ツリーの検証用Compose名はefl-quality、ポートは28080、23000、28180。通常開発用のDBとは別に初回作成し、以後は再利用する。同じCompose名の検証は直列にする。[追加作業ツリー](agent-review.md#検証環境の分離)では専用名と動的ポートを使う。CIは新規ランナーで空DBを検証する。初回だけ.envと認証ファイルを作成し、既存の値は上書きしない。別のクローンで同名の検証用ボリュームを使う場合は資格情報の不一致に注意する。手元の.envをコピーして公開しない。
+
+## CIの結合試験の時間とメモリ
+
+ブラウザ操作後の集計11件を1回のpsqlで読み、項目名と期待値を行ごとに比較する。出荷速報でも6回の照合を2回にまとめる。SQLエラー時の停止、差異行の検出、会計の故障注入と復旧確認を維持し、Compose経由のpsql起動を計14回減らす。
+
+Kafkaの起動中に独立したDBで月締めを進め、配信前にブローカーの正常性を確認する。月締めにはKeycloakの認証が必要。CIは月締め成功後に検証用の画面・API・Keycloakを停止し、比較用JVMと同時に使うメモリを減らす。コンテナは残して後続の5イメージ検査に使う。通常の実習では3サービスを維持する。
+
+手元でCIを再現するときだけ `EFL_STOP_AFTER_FIXTURE=true` を設定して `node scripts/verify.mjs integration` を実行する。比較前に毎回 `node scripts/verify.mjs down` で検証コンテナを終了し、ボリュームは残す。実行時間は全体と各スクリプトの開始時刻から求め、出荷速報の比較用コンテナ起動後に `docker stats --no-stream` でefl-qualityの各サービスを確認する。停止を取り消すには環境変数を外してintegrationを再実行する。
+
+以下は旧基点15b2b2eの測定。[統合後の監査結果](../technologies/register.md)と区別する。2026-12-27にWindows、Docker Engine 29.10.1、Dockerのメモリ7.412 GiBで各1回測定。結合試験は345秒から272秒、うちブラウザのcatalog試験と照合は37秒から34秒、出荷速報は120秒から81秒。変更していない起動区間も26秒短く、キャッシュや負荷の差を含む。GitHub Actionsの全体時間とピークメモリは未測定。
+
+出荷比較中の画面・API・Keycloakは変更前に計約1.54 GiB、変更後は停止済み。APIの停止時は終了コード137で、DockerのOOMKilledはfalse。5イメージの検査は成功し、HIGH・CRITICAL合計37件（DB 3、API 21、画面12、Keycloak 1、Kafka 0）。[前回の配布保留](../requirements/phase-9-10-review.md)を継続し、次回月次更新時またはイメージ変更時の早い方で修正版と到達可能性を再確認する。次回PRで結合試験時間と停止後の検査を再確認し、問題があれば該当変更を取り消す。
 
 ## Phase 17〜20の検査
 

@@ -1,3 +1,4 @@
+import { scanCache } from "./quality-project.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
@@ -60,7 +61,7 @@ for (const module of ["backend", "experiments/shipments"])
         "-v",
         jars + ":/scan:ro",
         "-v",
-        "efl-trivy-cache:/root/.cache/trivy",
+        scanCache + ":/root/.cache/trivy",
         trivy,
         "rootfs",
         "--quiet",

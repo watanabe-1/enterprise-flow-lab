@@ -1,9 +1,10 @@
+import { project } from "./quality-project.mjs";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 
-if (process.env.COMPOSE_PROJECT_NAME !== "efl-quality")
+if (process.env.COMPOSE_PROJECT_NAME !== project)
   throw Error("Browser writes require the quality project");
 const id = "E2E-" + randomBytes(10).toString("hex").toUpperCase();
 function sql(input) {
@@ -42,41 +43,33 @@ try {
   execFileSync("docker", ["compose", "run", "--rm", "--no-deps", "-e", "E2E_SKU=" + id, "e2e"], {
     stdio: "inherit",
   });
-  assert.equal(
-    sql("SELECT string_agg(operation,',' ORDER BY id) FROM product_audit WHERE sku=:'sku';"),
-    "CREATE,RENAME,RETIRE",
-  );
-  assert.equal(
-    sql("SELECT count(*) FROM product WHERE sku=:'sku' AND retired AND version=2;"),
-    "1",
-  );
-  assert.equal(
-    sql(
-      "SELECT count(*) FROM purchase_request WHERE sku=:'sku' AND state='APPROVED' AND quantity=10;",
-    ),
-    "1",
-  );
-  assert.equal(
-    sql("SELECT string_agg(current_state,',' ORDER BY id) FROM purchase_event WHERE sku=:'sku';"),
-    "PENDING,APPROVED",
-  );
-  assert.equal(
-    sql("SELECT count(*) FROM logistics_doc WHERE sku=:'sku' AND kind='SHIPMENT';"),
-    "4",
-  );
-  assert.equal(sql("SELECT count(*) FROM logistics_doc WHERE sku=:'sku' AND state='HOLD';"), "1");
-  assert.equal(
-    sql(
-      "SELECT sum(waiting),sum(isolated),sum(available),sum(reserved) FROM logistics_event WHERE sku=:'sku';",
-    ),
-    "0|0|1|0",
-  );
-  assert.equal(
-    sql(
-      "SELECT sum(waiting),sum(isolated),sum(available),sum(reserved) FROM inventory_balance WHERE sku=:'sku';",
-    ),
-    "0|0|1|0",
-  );
+  // Each aggregate returns one labeled row. Keep all checks in one psql session.
+  const totals = sql(`
+    SELECT 'audit',string_agg(operation,',' ORDER BY id) FROM product_audit WHERE sku=:'sku';
+    SELECT 'retired',count(*) FROM product WHERE sku=:'sku' AND retired AND version=2;
+    SELECT 'approved',count(*) FROM purchase_request WHERE sku=:'sku' AND state='APPROVED' AND quantity=10;
+    SELECT 'purchase',string_agg(current_state,',' ORDER BY id) FROM purchase_event WHERE sku=:'sku';
+    SELECT 'shipments',count(*) FROM logistics_doc WHERE sku=:'sku' AND kind='SHIPMENT';
+    SELECT 'holds',count(*) FROM logistics_doc WHERE sku=:'sku' AND state='HOLD';
+    SELECT 'events',sum(waiting),sum(isolated),sum(available),sum(reserved) FROM logistics_event WHERE sku=:'sku';
+    SELECT 'balance',sum(waiting),sum(isolated),sum(available),sum(reserved) FROM inventory_balance WHERE sku=:'sku';
+    SELECT 'counts',count(*) FROM stock_count WHERE sku=:'sku' AND closed_at IS NOT NULL AND approved_by<>proposal_by;
+    SELECT 'dates',count(*) FROM logistics_event WHERE sku=:'sku' AND business_date <> (occurred_at AT TIME ZONE 'Asia/Tokyo')::date;
+    SELECT 'journal',count(*),sum(amount),sum(units) FROM journal WHERE sku=:'book';
+  `);
+  assert.deepEqual(totals.split(/\r?\n/), [
+    "audit|CREATE,RENAME,RETIRE",
+    "retired|1",
+    "approved|1",
+    "purchase|PENDING,APPROVED",
+    "shipments|4",
+    "holds|1",
+    "events|0|0|1|0",
+    "balance|0|0|1|0",
+    "counts|3",
+    "dates|0",
+    "journal|7|41000|4",
+  ]);
   // Reconstruct each step independently from the immutable deltas, including held orders.
   const timeline = sql(`
     SELECT action,
@@ -141,23 +134,7 @@ try {
     "PACK|0|0|1|1",
     "SHIP|0|0|1|0",
   ]);
-  assert.equal(
-    sql(
-      "SELECT count(*) FROM stock_count WHERE sku=:'sku' AND closed_at IS NOT NULL AND approved_by<>proposal_by;",
-    ),
-    "3",
-  );
-  assert.equal(
-    sql(
-      "SELECT count(*) FROM logistics_event WHERE sku=:'sku' AND business_date <> (occurred_at AT TIME ZONE 'Asia/Tokyo')::date;",
-    ),
-    "0",
-  );
   assert.equal(sql(readFileSync(new URL("./inventory-check.sql", import.meta.url), "utf8")), "");
-  assert.equal(
-    sql("SELECT count(*),sum(amount),sum(units) FROM journal WHERE sku=:'book';"),
-    "7|41000|4",
-  );
   const checks = readFileSync(new URL("./accounting-check.sql", import.meta.url), "utf8");
   assert.equal(sql(checks), "");
   assert.match(
