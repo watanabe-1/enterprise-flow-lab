@@ -4,7 +4,7 @@
 
 WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。
 
-**Phase 0〜15 商品管理から納期・請求・返金・年次繰越まで**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
+**Phase 0〜16 商品管理から年次繰越・災害復旧の総合演習まで**。Keycloakでログインし、PostgreSQLの架空商品をMyBatisとSpring MVC経由でNext.jsの日本語画面に表示する。商品登録は管理者に限定する。個人PCでのみ使い、実データは投入しない。
 
 ## 起動
 
@@ -60,6 +60,8 @@ node scripts/smoke.mjs
 [Phase 9・10の目標](docs/requirements/phase-9-10-goal.md) → [出荷実績の測定と復元](experiments/performance/README.md) → [物流と企画の境界](docs/adr/0022-shipment-totals.md) → [検証記録](docs/requirements/phase-9-10-review.md)。
 
 [Phase 11〜15の受入設計](docs/specifications/domestic-cycle.md) → [本人の予測欄](docs/curriculum/domestic-cycle.md) → [予定日から翌期首までの操作](docs/development/domestic-cycle.md) → [検証記録](docs/requirements/phase-11-15-review.md)。
+
+[Phase 16の目標](docs/requirements/phase-16-goal.md) → [復旧前の予想](docs/curriculum/recovery.md) → [別サーバーへの復元と再開判定](experiments/recovery/README.md) → [検証記録](docs/requirements/phase-16-review.md)。
 
 ## リポジトリ
 

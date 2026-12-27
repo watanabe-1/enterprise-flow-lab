@@ -26,6 +26,7 @@ function fast() {
     "--test",
     "scripts/git-policy.test.mjs",
     "experiments/redeploy/check.test.mjs",
+    "experiments/recovery/check.test.mjs",
     "experiments/delivery/evidence.test.mjs",
     "experiments/delivery/pipeline.test.mjs",
   ]);
