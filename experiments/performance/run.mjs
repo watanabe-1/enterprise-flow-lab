@@ -18,6 +18,7 @@ const local = (file) => process.cwd().replaceAll("\\", "/") + "/" + file + ":/";
 function measure(size) {
   const db = docker(
     "run",
+    "--pull=never",
     "-d",
     "--network=none",
     "--cpus=2",
@@ -56,6 +57,7 @@ function measure(size) {
       FROM generate_series(1,${size}) i; ANALYZE logistics_event`);
     api = docker(
       "run",
+      "--pull=never",
       "-d",
       network,
       ...runner,
