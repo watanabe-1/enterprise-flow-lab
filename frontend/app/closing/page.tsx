@@ -20,6 +20,15 @@ const labels: Record<string, string> = {
   PAYMENT: "決済",
   ITEM: "未消込",
   TRIAL: "試算表",
+  FX: "外貨決済金額",
+  FX_LINK: "外貨決済と入荷の対応",
+  FX_CONTRACT: "輸入契約と発注単価",
+  BUILD: "製造数量・原価",
+  BUILD_LINK: "製造指図と実績・仕訳の対応",
+  SOURCE_LINK: "登録依頼との対応",
+  BOM: "部品表・標準単価",
+  PLAN: "製造指図の内容",
+  STAGE: "着手・完成の履歴",
 };
 function table(name: string, rows: Row[], cols: Record<string, string>) {
   return (

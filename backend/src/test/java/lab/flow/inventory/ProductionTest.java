@@ -153,6 +153,18 @@ class ProductionTest {
     assertThat(production.board(user("warehouse")).get("orders").toString()).contains(
       "actual=null"
     );
+    db.update("UPDATE journal SET document='GR-LAB1' WHERE document=? AND kind='PURCHASE'", order);
+    assertThat(db.queryForList("SELECT reason FROM production_problems", String.class)).contains(
+      "BUILD_LINK"
+    );
+    db.update(
+      "UPDATE journal SET document=?,sku='PART-X' WHERE document='GR-LAB1' AND debit='COST' AND kind='PURCHASE'",
+      order
+    );
+    assertThat(db.queryForList("SELECT reason FROM production_problems", String.class)).contains(
+      "BUILD_LINK"
+    );
+    db.update("UPDATE journal SET sku='KIT-X' WHERE document=? AND kind='PURCHASE'", order);
     checkClose();
     db.update("UPDATE bill_material SET standard=900 WHERE product='KIT-X'");
     assertThat(db.queryForList("SELECT reason FROM close_problems", String.class)).containsExactly(
