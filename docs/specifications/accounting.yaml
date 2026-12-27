@@ -98,8 +98,9 @@ components:
         balance: {"type":"string"}
     Item:
       type: object
-      required: [document, partner, sku, account, outstanding, refund]
+      required: [document, partner, sku, account, outstanding, refund, imported]
       properties:
+        imported: {type: boolean, description: 輸入契約に基づくため通常の支払・取消の対象外}
         document: {"type":"string"}
         partner: {"type":"string"}
         sku: {"type":"string"}
@@ -116,8 +117,9 @@ components:
         valuation: {"type":"string"}
     Settlement:
       type: object
-      required: [id, document, business_date, amount, action, original, reversed_by]
+      required: [id, document, business_date, amount, action, original, reversed_by, imported]
       properties:
+        imported: {type: boolean, description: 輸入契約に基づくため通常の支払・取消の対象外}
         id: {"type":"integer"}
         document: {"type":"string"}
         business_date: {"type":"string"}
