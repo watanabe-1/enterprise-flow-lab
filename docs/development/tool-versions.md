@@ -41,7 +41,7 @@ PowerShellでは `Get-Command node,bun` で解決先を確認する。バージ�
 
 |更新対象|設定の原本|レビュー項目|
 |---|---|---|
-|docker-compose と docker（同一PR）|compose.yaml、.devcontainer/Dockerfile、experiments/shipments/broker/Dockerfile|Kafkaはブローカーとクライアントの相互運用・OS更新を再検証。PostgreSQLの移行要否、MavenとJDK、Node.js・Bunとaquaの同期|
+|docker-compose と docker（同一PR）|compose.yaml、.devcontainer/Dockerfile、containers/postgres/Dockerfile、experiments/shipments/broker/Dockerfile、experiments/redeploy/Dockerfile|Kafkaはブローカーとクライアントの相互運用・OS更新を再検証。PostgreSQLの移行要否、MavenとJDK、Node.js・Bunとaquaの同期|
 |bun|frontend/package.json と bun.lock|Next.jsとReactの互換性、依存スクリプト、ロック差分|
 |maven|backend/pom.xml、experiments/shipments/pom.xml|Spring Boot親POM、MyBatis、Flyway、実DBテスト。KafkaクライアントはComposeのブローカーと比較し、BeamとFlinkは実行試験で互換性を確認|
 |github-actions|.github/workflows|アクションの変更点、権限、ランナーとの互換性|
@@ -64,12 +64,12 @@ node scripts/check-images.mjs
 同期は現在の2ツール専用。aqua更新時は未使用のチェックサムも整理する。両ファイルを同じ変更に含める。通常の開発で検証エラーを回避するためにチェックサムを更新しない。
 
 ```sh
-docker compose pull db backend
-docker compose up -d --build --wait --wait-timeout 1200
-docker compose exec -T frontend bun audit
-node scripts/smoke.mjs
+docker compose -p efl-quality --profile test pull keycloak e2e
+docker compose -p efl-quality --profile stream build --pull --no-cache db backend frontend broker
+docker compose -p efl-quality -f compose.yaml -f .devcontainer/compose.yaml build --pull --no-cache workspace
+node scripts/verify.mjs
 ```
 
-Dev Containerも再ビルドする。既存DBの検証と空DBのCI結果を照合し、手動でマージする。問題があれば対象設定を前版に戻して再検証する。DB変更を伴う場合は事前に検証した復元手順を使う。
+[共通手順](quality.md)で検証環境を準備してから実行する。再配備演習も[専用手順](../../experiments/redeploy/README.md)のビルドに --pull --no-cache を付ける。既存DBの検証と空DBのCI結果を照合し、手動でマージする。問題があれば対象設定を前版に戻して再検証する。DB変更を伴う場合は事前に検証した復元手順を使う。
 
-Playwrightはfrontendの開発依存とcompose.yaml内のブラウザ用イメージを同じ版で更新する。片方だけの更新はcheck-images.mjsで止まる。GitleaksとTrivyの版はscripts/security.mjsにあり、月次の手動点検に含める。検査の範囲と結果は[移行記録](../requirements/phase-0-review.md)を参照する。
+Playwrightはfrontendの開発依存とcompose.yaml内のブラウザ用イメージを同じ版で更新する。片方だけの更新はcheck-images.mjsで止まる。GitleaksとTrivyの版はscripts/security.mjsにあり、月次の手動点検に含める。検査の範囲と結果は[保守記録](../requirements/phase-20-maintenance.md)を参照する。

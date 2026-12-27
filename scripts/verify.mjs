@@ -75,8 +75,15 @@ if (command !== "fast" && !existsSync(".env")) script("init");
 if (command !== "fast") script("auth-init");
 if (command === "all" || command === "integration") await integration();
 if (command === "all" || command === "images") {
-  script("security", "images");
-  script("java-audit");
+  const failed = [];
+  for (const args of [["security", "images"], ["java-audit"]]) {
+    try {
+      script(...args);
+    } catch (error) {
+      failed.push(error);
+    }
+  }
+  if (failed.length) throw new AggregateError(failed, "Security checks failed");
 }
 if (command === "logs") compose("logs", "--tail", "100");
 if (command === "down") compose("--profile", "stream", "down");
