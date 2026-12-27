@@ -1,4 +1,18 @@
-# Phase 20.1〜20.5 セキュリティ保守
+# Phase 20.1〜20.6 セキュリティ保守
+
+## 20.6 出荷実験の依存更新
+
+2026年12月27日、main の `d28165c` と更新PRを比較した。下記20.2の版は保守開始時の記録。通常DBの変更や新しいサービス契約は行わない。
+
+|PR|判断と根拠|
+|---|---|
+|#2、#70|Boot 4.2.1とBeam 2.79.0は既に採用済み。重ねて取り込まない。|
+|#4|Bun 1.5.0は採用済み。Maven 3.10.2とJava 27の組合せは競合し、[旧CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/51910298830)ではPOMとMavenのJDKを照合する検査で停止した。[ADR 0026](../adr/0026-security-maintenance.md)に従いMaven 3.10.3とJava 21を維持する。|
+|#109、#110、#111|[LZ4 1.16.0](https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.16.0/)、[Jackson BOM 2.23.1](https://repo.maven.apache.org/maven2/com/fasterxml/jackson/jackson-bom/2.23.1/)、[Snappy 1.1.10.13](https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.13/)を[出荷実験](../../experiments/shipments/pom.xml)で一緒に検証する。配布POMはApache-2.0で追加購入なし。LZ4は個別CIに通った候補を選び、[1.17.0](https://github.com/yawkat/lz4-java/releases/tag/v1.17.0)への追随は次回に分ける。|
+
+旧基点での個別CIは[LZ4](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52087364012)、[Jackson](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52087371400)、[Snappy](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52087376417)とも成功。同時更新時の互換性は[比較実験](../../experiments/shipments/README.md)で中断前のLZ4と再開後のSnappyを混在させ、同一出荷の初回・再送・改変を区別して検査する。失敗時は依存と試験をまとめて戻し、候補ごとに切り分ける。
+
+mainの[監査結果](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52112870664)は高判定2件が継続。[Keycloak 26.8.4](https://github.com/keycloak/keycloak/releases/tag/26.8.4)と[Beam同梱JAR 0.1](https://repo.maven.apache.org/maven2/org/apache/beam/beam-vendor-grpc-1_69_0/)の更新は確認できなかった。上記3件の更新で解消したとは扱わない。20.3の期限、対象の完全一致、外部配布保留を維持する。
 
 2026年12月27日、[Issue #107](https://github.com/watanabe-1/enterprise-flow-lab/issues/107)と[採用判断](../adr/0026-security-maintenance.md)。取引、在庫、金額、権限の業務仕様に変更なし。既存DBでの演習や外部配布は行わない。
 

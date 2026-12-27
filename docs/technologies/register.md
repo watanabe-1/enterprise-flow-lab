@@ -1,6 +1,6 @@
 # 技術管理表
 
-[Phase 20.5の採用版・保留理由・再確認日](../requirements/phase-20-maintenance.md)を現行の保守台帳とする。
+[Phase 20.6の採用版・保留理由・再確認日](../requirements/phase-20-maintenance.md)を現行の保守台帳とする。
 
 ## 2026-12-27 予定日の遅延表示
 
