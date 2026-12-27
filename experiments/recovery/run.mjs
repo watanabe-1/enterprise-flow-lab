@@ -140,9 +140,14 @@ function run() {
   const archive = command("db", ["pg_dump", "-U", "flow", "-Fc", "-d", "flow"]);
   writeFileSync(file("business.dump"), archive, { flag: "wx", mode: 0o600 });
   save("cut.json", { original, digest: checksum(archive), initialKeys });
+  const savedCut = load("cut.json");
+  assert.deepEqual(savedCut, { original, digest: checksum(archive), initialKeys });
+  checkArchive(readFileSync(file("business.dump")), savedCut.digest);
   assert.deepEqual(snapshot("db"), original);
   save("request.json", payment);
-  const receipt = browser("pay", load("request.json"));
+  const savedRequest = load("request.json");
+  assert.deepEqual(savedRequest, payment);
+  const receipt = browser("pay", savedRequest);
   assert.ok(Number.isSafeInteger(receipt.id) && receipt.id > 0);
   assert.deepEqual(receipt, {
     id: receipt.id,
@@ -155,7 +160,9 @@ function run() {
   const paid = keys("db");
   const expected = ["accounting/" + key];
   missingKeys(paid, initialKeys, expected);
-  save("source.json", { receipt, paid, state: snapshot("db", "flow", key) });
+  const paidProof = { receipt, paid, state: snapshot("db", "flow", key) };
+  save("source.json", paidProof);
+  assert.deepEqual(load("source.json"), paidProof);
   const start = performance.now();
   const ageMs = start - cut;
   const elapsed = () => performance.now() - start;
@@ -167,7 +174,8 @@ function run() {
   const source = load("source.json");
   const request = load("request.json");
   assert.deepEqual(request, payment);
-  assert.deepEqual(source.receipt, receipt);
+  assert.deepEqual(proof, savedCut);
+  assert.deepEqual(source, paidProof);
   assert.notEqual(
     sql("standby", "SELECT system_identifier FROM pg_control_system()"),
     proof.original.system,
