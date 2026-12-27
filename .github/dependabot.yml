@@ -61,5 +61,7 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: container-images
     ignore:
+      # Built locally for kind. Track the upstream images in the Dockerfiles.
+      - dependency-name: "efl-p7-*"
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
