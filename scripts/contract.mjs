@@ -83,6 +83,11 @@ assert.ok(logistics.components.schemas.Board.required.includes("counts"));
 assert.ok(logistics.components.schemas.Stock.required.includes("sellable"));
 const accounting = YAML.parse(await Bun.file("docs/specifications/accounting.yaml").text());
 checkRefs(accounting);
+for (const name of ["Item", "Settlement"]) {
+  const schema = accounting.components.schemas[name];
+  assert.ok(schema.required.includes("imported"));
+  assert.equal(schema.properties.imported.type, "boolean");
+}
 assert.ok(logistics.components.schemas.Board.required.includes("schedules"));
 assert.equal(
   json(logistics.paths["/api/delivery-dates"].post.requestBody).schema.properties.revision.minimum,

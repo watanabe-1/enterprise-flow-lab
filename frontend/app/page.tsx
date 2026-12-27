@@ -32,6 +32,7 @@ export default async function Home() {
   const roles = await me.json();
   return (
     <Catalog
+      warehouse={roles.warehouse === true}
       accounting={roles.accounting === true}
       logistics={roles.logistics === true}
       token={token}

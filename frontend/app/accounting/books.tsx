@@ -14,12 +14,19 @@ type Board = {
     partner: string;
     sku: string;
     account: string;
+    imported: boolean;
     outstanding: string;
     refund: string;
   }[];
-  payments: (Entry & { action: string; original: number | null; reversed_by: number | null })[];
+  payments: (Entry & {
+    imported: boolean;
+    action: string;
+    original: number | null;
+    reversed_by: number | null;
+  })[];
   stock: { sku: string; serial: string; quantity: string; valuation: string }[];
   journal: (Entry & {
+    kind: string;
     debit: string;
     credit: string;
     sku: string;
@@ -221,7 +228,8 @@ export default function Books(p: Board) {
                   全額返金
                 </button>
               )}
-              {i.outstanding !== "0" && (
+              {i.imported && i.outstanding !== "0" && <a href="/production">外貨決済へ</a>}
+              {!i.imported && i.outstanding !== "0" && (
                 <form
                   key={i.outstanding}
                   onSubmit={(e) => {
@@ -269,7 +277,9 @@ export default function Books(p: Board) {
         {p.payments.map((s) => (
           <article key={s.id}>
             決済 {s.id}　{s.business_date}　{s.document}　{actions[s.action]} {yen(s.amount)} 円　
-            {s.action === "REPAY" ? (
+            {s.imported ? (
+              "外貨決済（取消不可）"
+            ) : s.action === "REPAY" ? (
               "返金済み"
             ) : s.action === "COLLECT" &&
               p.payments.some((x) => x.document === s.document && x.action === "REPAY") &&
@@ -355,6 +365,15 @@ export default function Books(p: Board) {
                   <br />
                   {j.event_id ? "実績 " + j.event_id : "決済 " + j.settlement_id}{" "}
                   {j.cause && causes[j.cause]}
+                  {j.kind === "FX_GAIN"
+                    ? "為替差益"
+                    : j.kind === "FX_LOSS"
+                      ? "為替差損"
+                      : j.kind === "MATERIAL"
+                        ? "材料払出"
+                        : j.kind === "FINISH"
+                          ? "製品振替"
+                          : ""}
                 </td>
                 <td>
                   {j.sku} {j.serial}

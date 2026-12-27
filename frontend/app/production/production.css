@@ -1,0 +1,50 @@
+.factory fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.factory article,
+.factory fieldset form {
+  padding: 1.1rem 1.4rem;
+  background: white;
+  border: 1px solid #c8dcd8;
+  border-radius: 12px;
+  margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+.factory h2 {
+  font-size: 1.13rem;
+}
+.factory fieldset h2 {
+  margin: 0;
+}
+.factory section {
+  margin-top: 2rem;
+}
+.factory p {
+  line-height: 1.7;
+  margin: 0.55rem 0;
+}
+.factory form > div {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.factory label {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+.factory input {
+  width: 10rem;
+  padding: 0.65rem;
+  border: 1px solid #839d99;
+  border-radius: 6px;
+}
+.factory article strong,
+.factory [role="status"] {
+  color: #12595d;
+  font-variant-numeric: tabular-nums;
+}

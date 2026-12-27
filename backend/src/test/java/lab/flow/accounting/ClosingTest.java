@@ -61,6 +61,38 @@ class ClosingTest {
   @Autowired
   Ledger ledger;
 
+  @Autowired
+  Accounts accounts;
+
+  @Test
+  void importedPaymentKeyCannotReplayAsDomestic() {
+    var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
+      .header("alg", "test")
+      .claim("preferred_username", "accounting")
+      .subject("accounting")
+      .build();
+    var login =
+      new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+        jwt
+      );
+    assertThatThrownBy(() ->
+      tx.executeWithoutResult(status -> {
+        db.update("INSERT INTO import_contract VALUES('PO-LAB',10,100)");
+        db.update(
+          "INSERT INTO import_payment SELECT document,id,100,6000 FROM settlement WHERE document='GR-LAB1'"
+        );
+        var key = db.queryForObject(
+          "SELECT request_key FROM settlement WHERE document='GR-LAB1'",
+          UUID.class
+        );
+        accounts.settle(new Accounts.Command(key, "PAY", "GR-LAB1", "6000", null), login);
+        status.setRollbackOnly();
+      })
+    ).isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class, e ->
+      assertThat(e.getStatusCode().value()).isEqualTo(409)
+    );
+  }
+
   @Test
   void splitRefundCarriesForward() throws Exception {
     tx.executeWithoutResult(t -> {

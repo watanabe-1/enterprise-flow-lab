@@ -1,5 +1,9 @@
 # セキュリティ方針
 
+## Phase 17 で追加した検証時の判定
+
+[比較元](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52063360838)のHIGHはDB 3、API 21、画面11、認証1、ブローカー0。サービス別に上回れば警告し、修正版と影響を確認する。同数での入れ替わりは一覧で確認する。CRITICALは画面の既知の1件だけをパッケージ・版・識別子・修正版未提示まで[完全一致で区別](scripts/operations.mjs)する。これも配布保留の対象。増加、別の重大検出、既知の重大検出への修正版提示は全イメージの集計後に検証を止める。外部公開を避け、月次更新時またはイメージ変更時の早い方でベースイメージを再評価する。検査合格だけでは配布を許可しない。
+
 対象はmainの学習用コード。架空データとループバック接続を前提とする。[認証用Keycloak](docs/adr/0009-catalog-security.md)、商品・発注申請API、開発用DBユーザー、root実行のコンテナを外部へ公開しない。.env.login、.env.verify、.env.purchase-login、.env.purchase-verify は認証情報を含むため共有しない。Composeの展開設定も表示せず、構文確認は config --quiet を使う。
 
 ## 報告
