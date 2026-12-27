@@ -21,19 +21,22 @@ class MonthClosing {
   private final DailyCloseJob job;
   private final ClosingReport report;
   private final TransactionTemplate tx;
+  private final Clock clock;
 
   MonthClosing(
     JdbcTemplate db,
     CloseSnapshot snapshot,
     DailyCloseJob job,
     ClosingReport report,
-    TransactionTemplate tx
+    TransactionTemplate tx,
+    Optional<Clock> clock
   ) {
     this.db = db;
     this.snapshot = snapshot;
     this.job = job;
     this.report = report;
     this.tx = tx;
+    this.clock = clock.orElseGet(() -> Clock.system(ZoneId.of("Asia/Tokyo")));
   }
 
   record Command(String month, String action) {}
@@ -63,7 +66,7 @@ class MonthClosing {
       : closed.plusDays(1);
     if (first == null) return "";
     var month = YearMonth.from(first);
-    return month.isBefore(YearMonth.now(ZoneId.of("Asia/Tokyo"))) ? month.toString() : "";
+    return month.isBefore(YearMonth.now(clock)) ? month.toString() : "";
   }
 
   private String state(LocalDate end) {

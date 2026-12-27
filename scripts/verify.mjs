@@ -79,6 +79,7 @@ async function integration() {
   script("browser");
   script("closing");
   script("operations");
+  script("enterprise-cycle");
   script("shipments");
 }
 
