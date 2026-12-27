@@ -14,6 +14,8 @@
 
 ## 国内取引・生産への拡張
 
+- [予算と実績](../specifications/budgets.md)は[月別の確定と照会](../../backend/src/main/java/lab/flow/accounting/Budgets.java)、[画面](../../frontend/app/budgets/page.tsx)、[実DB試験](../../backend/src/test/java/lab/flow/accounting/BudgetTest.java)、[売上明細への遷移](../../frontend/tests/settlement.ts)を確認する。
+
 - [固定資産](../specifications/fixed-assets.md)は[台帳](../../backend/src/main/java/lab/flow/accounting/FixedAssets.java)、[画面](../../frontend/app/assets/page.tsx)、[締め入力](../../backend/src/main/java/lab/flow/accounting/CloseSnapshot.java)、[実DB試験](../../backend/src/test/java/lab/flow/accounting/FixedAssetsTest.java)で追う。
 
 - [外注支給と分割検収](../adr/0027-subcontract.md)は[在庫移動](../../backend/src/main/java/lab/flow/inventory/Assembly.java)、[仕掛品の記帳](../../backend/src/main/java/lab/flow/accounting/Ledger.java)、[月締めの科目](../specifications/closing.md)、[生産試験](../../backend/src/test/java/lab/flow/inventory/ProductionTest.java)を一緒に確認する。

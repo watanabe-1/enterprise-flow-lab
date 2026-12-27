@@ -10,6 +10,10 @@
 
 [V28](../../backend/src/main/resources/db/migration/V28__fixed_assets.sql)で固定資産台帳、償却予定、月別の一意制約と照合を追加した。新しい依存やサービスは使わない。[操作例と切戻し](../specifications/fixed-assets.md)を参照。
 
+## Phase 23 予実照合
+
+[V29](../../backend/src/main/resources/db/migration/V29__monthly_budget.sql)で確定予算と実績明細を分ける。追加の外部依存なし。[対象、符号、切戻し](../specifications/budgets.md)を参照。
+
 ## 2026-12-27 予定日の遅延表示
 
 統合先は `feat/agent-integration` の `f89cf3538700b2df4083a3da990745b5630b2a73`。旧ブランチ `ci/reduce-verification-cost` の末尾2件（`60907de`、`3de724c`）と差分を照合した。SQL照合の集約、出荷検証中の不要なサービスの停止、ブラウザ試験の分割は統合先に反映済み。商品・補充の個別検査には営業日も加わっているため、旧コミットの再適用は不要。

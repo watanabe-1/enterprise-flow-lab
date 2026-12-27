@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     ![
       "production",
       "assets",
+      "budgets",
       "partners",
       "shelves",
       "accounting/annual",
