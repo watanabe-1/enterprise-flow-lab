@@ -1,5 +1,7 @@
 services:
   broker:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     build: ./experiments/shipments/broker
     profiles: ["stream"]
     environment:
@@ -20,6 +22,8 @@ services:
       retries: 12
 
   keycloak:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     image: quay.io/keycloak/keycloak:26.8.4
     command: ["start-dev", "--import-realm"]
     env_file: [".env.login", ".env.verify", ".env.purchase-login", ".env.purchase-verify"]
@@ -37,7 +41,10 @@ services:
       retries: 36
 
   db:
-    image: postgres:17.12-alpine
+    security_opt: ["no-new-privileges:true"]
+    image: efl-postgres:17.12-local
+    build: ./containers/postgres
+    pull_policy: never
     environment:
       POSTGRES_USER: flow
       POSTGRES_DB: flow
@@ -51,13 +58,17 @@ services:
       retries: 30
 
   backend:
-    image: maven:3.9.11-eclipse-temurin-21
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    build:
+      context: .devcontainer
+      target: backend
     working_dir: /workspace/backend
     env_file: [".env.verify", ".env.purchase-verify"]
     volumes:
       - ./backend/src:/workspace/backend/src:ro
       - ./backend/pom.xml:/workspace/backend/pom.xml:ro
-      - maven:/root/.m2
+      - maven-user:/home/ubuntu/.m2
     environment:
       DB_HOST: db
       KEYCLOAK_INTERNAL: http://keycloak:8080
@@ -79,21 +90,26 @@ services:
       retries: 6
 
   frontend:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     build:
       context: .devcontainer
       target: frontend
     working_dir: /workspace/frontend
     volumes:
-      - ./frontend:/workspace/frontend
-      - bunmodules:/workspace/frontend/node_modules
-      - next:/workspace/frontend/.next
+      - ./frontend/app:/workspace/frontend/app:ro
+      - ./frontend/tests:/workspace/frontend/tests:ro
+      - ./frontend/package.json:/workspace/frontend/package.json:ro
+      - ./frontend/bun.lock:/workspace/frontend/bun.lock:ro
+      - ./frontend/tsconfig.json:/tmp/tsconfig.json:ro
+      - webmodules:/workspace/frontend/node_modules
     environment:
       API_URL: http://backend:8080
       KEYCLOAK_INTERNAL: http://keycloak:8080
       AUTH_ORIGIN: ${AUTH_ORIGIN:-http://127.0.0.1:8180}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:3000}
       NEXT_TELEMETRY_DISABLED: "1"
-    command: ["sh", "-ec", "bun install --frozen-lockfile && bun run typecheck && bun run build && exec bun run start"]
+    command: ["sh", "-ec", "cp /tmp/tsconfig.json . && bun install --frozen-lockfile && bun run typecheck && bun run build && exec bun run start"]
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on:
       backend:
@@ -106,14 +122,17 @@ services:
       retries: 3
 
   e2e:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     env_file: [".env.login", ".env.purchase-login"]
+    user: pwuser
     profiles: ["test"]
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /workspace/frontend
     volumes:
       - ./frontend/tests:/workspace/frontend/tests:ro
-      - bunmodules:/workspace/frontend/node_modules:ro
-    command: ["node", "node_modules/@playwright/test/cli.js", "test", "tests/catalog.spec.ts", "--workers=1", "--reporter=line"]
+      - webmodules:/workspace/frontend/node_modules:ro
+    command: ["node", "node_modules/@playwright/test/cli.js", "test", "tests/catalog.spec.ts", "--workers=1", "--reporter=line", "--output=/tmp/results"]
     depends_on:
       frontend:
         condition: service_healthy
@@ -122,5 +141,5 @@ volumes:
   streamdata:
   pgdata:
   maven:
-  bunmodules:
-  next:
+  webmodules:
+  maven-user:

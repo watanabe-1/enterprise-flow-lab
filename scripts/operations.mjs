@@ -1,27 +1,43 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
-const baseline = { db: 3, backend: 21, frontend: 11, keycloak: 1, broker: 0 };
-export function assess(service, findings) {
+const baseline = {
+  db: 0,
+  backend: 0,
+  frontend: 0,
+  keycloak: 1,
+  broker: 0,
+  apiJars: 0,
+  shipmentJars: 1,
+};
+export function assess(service, findings, now = Date.now()) {
   assert.ok(Object.hasOwn(baseline, service));
   let high = 0,
     critical = 0,
     blocked = false;
   for (const item of findings) {
-    if (item.Severity === "HIGH") high++;
-    else {
-      assert.equal(item.Severity, "CRITICAL");
+    if (item.Severity === "CRITICAL") {
       critical++;
-      if (
-        service !== "frontend" ||
-        item.VulnerabilityID !== "CVE-2023-45853" ||
-        item.PkgName !== "zlib1g" ||
-        item.InstalledVersion !== "1:1.2.13.dfsg-1+deb12u1" ||
-        item.FixedVersion ||
-        critical > 1
-      )
-        blocked = true;
+      blocked = true;
+      continue;
     }
+    assert.equal(item.Severity, "HIGH");
+    high++;
+    const jdk =
+      service === "keycloak" &&
+      item.VulnerabilityID === "CVE-2026-91403" &&
+      item.PkgName === "java-21-openjdk-headless" &&
+      item.InstalledVersion === "1:21.0.13.1.2-1.2.el9" &&
+      !item.FixedVersion;
+    const bundled =
+      service === "shipmentJars" &&
+      item.PkgPath === "beam-vendor-grpc-1_69_0-0.1.jar" &&
+      item.VulnerabilityID === "CVE-2026-102554" &&
+      item.PkgName === "com.google.guava:guava" &&
+      item.InstalledVersion === "33.3.1-jre" &&
+      item.FixedVersion === "33.7.2-android";
+    if (!(jdk || bundled) || high > 1 || now >= Date.parse("2027-01-05T00:00:00+09:00"))
+      blocked = true;
   }
   return { high, critical, increased: high > baseline[service], blocked };
 }
@@ -46,5 +62,27 @@ if (import.meta.main) {
       : output.split(/\r?\n/).map((line) => JSON.parse(line)),
     names,
   );
+  for (const name of names) {
+    const id = execFileSync("docker", ["compose", "ps", "-q", name], { encoding: "utf8" }).trim();
+    const config = execFileSync(
+      "docker",
+      [
+        "inspect",
+        "--format",
+        "{{.Config.User}}|{{json .HostConfig.CapDrop}}|{{json .HostConfig.SecurityOpt}}",
+        id,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    const [user, caps, security] = config.split("|");
+    assert.ok(
+      JSON.parse(security).some((opt) => /^no-new-privileges(:true)?$/.test(opt)),
+      name,
+    );
+    if (name !== "db") {
+      assert.ok(user && !/^(root|0)(:|$)/.test(user), name);
+      assert.ok(JSON.parse(caps).includes("ALL"), name);
+    }
+  }
   console.log("Healthy:", names.join(", "));
 }

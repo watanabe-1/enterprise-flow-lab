@@ -4,7 +4,7 @@
 
 ## ローカルの準備
 
-通常のCompose起動ではBunをコンテナに同梱する。ホストでも開発する場合は[aqua](https://aquaproj.github.io/)を導入し、aquaのbinをPATHの先頭に置く。今回の検証版は2.66.6。Windows x64とLinux x64のチェックサムを収録している。ほかの環境ではDev Containerを使うか、対象を確認してチェックサムを追加する。
+通常のCompose起動ではBunをコンテナに同梱する。ホストでも開発する場合は[aqua](https://aquaproj.github.io/)を導入し、aquaのbinをPATHの先頭に置く。今回の検証版は2.66.7。Windows x64とLinux x64のチェックサムを収録している。ほかの環境ではDev Containerを使うか、対象を確認してチェックサムを追加する。
 
 ```sh
 # ルートで実行。最初にaqua/aqua.yamlとチェックサムを確認

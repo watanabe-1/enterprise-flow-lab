@@ -9,7 +9,7 @@
 |全検査| `node scripts/verify.mjs` |下記のfast、integration、imagesが順に成功|
 |静的検査・単体| `node scripts/verify.mjs fast` |固定依存を取得し、整形・文書・Git規約・Actions・画面単体・型・秘密情報を確認|
 |結合・E2E| `node scripts/verify.mjs integration` |開発イメージ構築、DB起動、Maven verify、画面ビルド、Bun監査、5件照合、Chromium操作に成功|
-|イメージ検査| `node scripts/verify.mjs images` |integration起動中にKeycloak・Kafkaを含む5イメージの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
+|イメージ検査| `node scripts/verify.mjs images` |integration起動中にKeycloak・Kafkaを含む5イメージとAPI・出荷演習の依存JARの検査結果が出る。[対応基準](../../SECURITY.md)で判定|
 |障害調査・終了| `node scripts/verify.mjs logs`、`node scripts/verify.mjs down` |検証用サービスだけを対象にする。ボリュームは維持|
 |整形・再検査| `node scripts/format.mjs --write`、`node scripts/format.mjs` |事前にfrontendでbun install --frozen-lockfile。再整形で差分なし|
 

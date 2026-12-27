@@ -22,7 +22,12 @@ test("Composeと開発環境で検証したイメージの版を維持する", (
     assert.equal(app(name).image, compose.services[name].image);
   }
   const bases = (file) =>
-    new Set(Array.from(readFileSync(file, "utf8").matchAll(/^FROM (\S+)/gm), (m) => m[1]));
+    new Set(
+      Array.from(
+        readFileSync(file, "utf8").matchAll(/^FROM (\S+) AS (?!\S+-tools$)/gm),
+        (m) => m[1],
+      ),
+    );
   assert.deepEqual(bases(dir + "/Dockerfile"), bases(dir + "/../../.devcontainer/Dockerfile"));
 });
 

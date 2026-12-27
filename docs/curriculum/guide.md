@@ -1,5 +1,7 @@
 # 実習ガイド
 
+[保守演習](../requirements/phase-20-maintenance.md)の確認問題（未回答）。同じ高リスク1件でも、識別子や修正情報が変わったらなぜ再評価するのか。
+
 各章は代表課題1件。各課題をIssueに分け、テスト前に予想値を書き、結果との差を説明する。確認問題は本人が回答し、発展は任意。[業務モデル](../business/company.md)・[会計演習](../accounting/policy.md)・[技術台帳](../technologies/register.md)を併読する。
 
 ## P0

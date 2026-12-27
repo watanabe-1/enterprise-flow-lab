@@ -57,9 +57,9 @@ kubectl --context kind-efl-p7 get nodes
 ノード名efl-p7-control-planeがReadyであることを確認する。kindの標準ロードが他アーキテクチャの不足で失敗した環境に合わせ、手元のLinux amd64のイメージだけを取り込む。コンテナの実行に必要な情報を持つ専用KUBECONFIGは表示・共有・コミットしない。
 
 ~~~powershell
-docker pull --platform linux/amd64 postgres:17.12-alpine
+docker build --pull --platform linux/amd64 -t efl-postgres:17.12-local containers/postgres
 docker pull --platform linux/amd64 quay.io/keycloak/keycloak:26.8.4
-foreach ($img in 'postgres:17.12-alpine','quay.io/keycloak/keycloak:26.8.4','efl-p7-backend:local','efl-p7-frontend:local') {
+foreach ($img in 'efl-postgres:17.12-local','quay.io/keycloak/keycloak:26.8.4','efl-p7-backend:local','efl-p7-frontend:local') {
   docker image save --platform=linux/amd64 $img | docker exec -i efl-p7-control-plane ctr -n k8s.io images import --platform linux/amd64 -
 }
 docker exec efl-p7-control-plane crictl images
