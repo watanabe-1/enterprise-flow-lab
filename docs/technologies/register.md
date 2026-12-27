@@ -24,6 +24,8 @@
 
 ## Phase 26 復旧と監視
 
+[各段階の統合履歴と実測値](../requirements/phase-26-review.md)に検査結果を記録した。保守台帳の監査例外2件は継続する。
+
 [既存の復旧用PostgreSQL](../../experiments/recovery/compose.yaml)と標準のpsql、pg_dump、pg_restoreを再利用する。依存追加なし。[判定条件と切戻し](../requirements/phase-26-recovery.md)は専用DBに限定する。
 
 ## 2026-12-27 予定日の遅延表示
