@@ -227,6 +227,7 @@ const names: Record<string, string> = {
   DONE: "完成",
   CONSUME: "材料払出",
   SUPPLY: "外注支給",
+  CAPITALIZE: "自社利用へ振替",
   INSPECT: "外注検収",
   BUILD: "製品受入",
   ORDER: "発注確定",

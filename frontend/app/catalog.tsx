@@ -40,6 +40,7 @@ export default async function Catalog({
           )}
           {(accounting || admin) && <a href="/closing">月締め</a>}
           {accounting && <a href="/accounting">会計と決済</a>}
+          {(warehouse || accounting) && <a href="/assets">固定資産</a>}
           {(warehouse || accounting || purchasing || admin) && (
             <a href="/production">輸入・生産原価</a>
           )}

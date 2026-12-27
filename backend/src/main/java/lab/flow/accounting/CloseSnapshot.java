@@ -22,6 +22,22 @@ class CloseSnapshot {
       "SELECT closed_through FROM accounting_period WHERE singleton FOR UPDATE",
       LocalDate.class
     );
+    if (
+      db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM close_run WHERE period_end=?)",
+        Boolean.class,
+        end
+      )
+    ) return false;
+    db.update(
+      """
+      INSERT INTO journal(event_id,kind,document,sku,serial,business_date,actor,debit,credit,amount,units)
+      SELECT event_id,'DEPRECIATION',number,sku,'',period_end,?,'DEPR','FIXED',amount,0
+      FROM depreciation_schedule WHERE period_end=?
+      """,
+      actor,
+      end
+    );
     int added = db.update(
       "INSERT INTO close_run(period_end,started_by) VALUES(?,?) ON CONFLICT DO NOTHING",
       end,

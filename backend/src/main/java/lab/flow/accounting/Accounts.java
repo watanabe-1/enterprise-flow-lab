@@ -175,10 +175,10 @@ class Accounts {
     var reports = db.queryForMap(
       """
       SELECT sum(greatest(balance,0))::text AS debit,sum(greatest(-balance,0))::text AS credit,
-      sum(balance) FILTER(WHERE code IN ('BANK','AR','GOODS','WIP'))::text AS assets,
+      sum(balance) FILTER(WHERE code IN ('BANK','AR','GOODS','WIP','FIXED'))::text AS assets,
       (-sum(balance) FILTER(WHERE code IN ('AP','REFUND')))::text AS liabilities,
       (-sum(balance) FILTER(WHERE code IN ('SALES','COST')))::text AS gross,
-      (-sum(balance) FILTER(WHERE code IN ('SALES','COST','GAIN','LOSS')))::text AS profit,
+      (-sum(balance) FILTER(WHERE code IN ('SALES','COST','GAIN','LOSS','DEPR')))::text AS profit,
       (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j WHERE settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit)) AS cash,
       (SELECT coalesce(sum(CASE WHEN j.debit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit) AND i.account='AR') AS receipts,
       (SELECT coalesce(sum(CASE WHEN j.credit='BANK' THEN j.amount ELSE -j.amount END),0)::text FROM journal j JOIN open_items i USING(document) WHERE j.settlement_id IS NOT NULL AND 'BANK' IN (j.debit,j.credit) AND i.account='AP') AS payments

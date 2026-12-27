@@ -169,6 +169,16 @@ public class Ledger {
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
+  public long capitalize(long event, String document, String sku, LocalDate day, String actor) {
+    require(mode(sku, false));
+    guard(day);
+    var entry = new Entry(event, null, document, sku, "", null, day, actor);
+    long value = cost(entry, 1);
+    write(entry, "CAPITALIZE", "FIXED", "GOODS", value, -1);
+    return value;
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
   public long subcontract(
     long event,
     String document,
