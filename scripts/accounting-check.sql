@@ -1,7 +1,7 @@
 -- All checks are read-only. Any returned row needs investigation.
 WITH owned AS (
  SELECT e.sku,e.serial,sum(CASE WHEN e.action='ACCEPT' THEN d.quantity
- WHEN e.action IN ('SHIP','RETURN','APPROVE','TRANSFER_IN','AUTHORIZE','CONSUME','BUILD') THEN e.available+e.isolated+e.reserved
+ WHEN e.action IN ('SHIP','RETURN','APPROVE','TRANSFER_IN','AUTHORIZE','CONSUME','BUILD','SUPPLY','INSPECT') THEN e.available+e.isolated+e.reserved
  ELSE 0 END) AS quantity
  FROM logistics_event e JOIN accounting_mode m ON e.sku=m.sku AND m.valued
  JOIN logistics_doc d USING(number)
@@ -29,6 +29,6 @@ UNION ALL SELECT 'stock '||sku||' '||serial FROM owned o FULL JOIN stock_value v
 UNION ALL SELECT 'item '||document FROM open_items WHERE outstanding<0 OR refund<0
 UNION ALL SELECT 'missing '||e.number FROM logistics_event e JOIN accounting_mode m USING(sku)
  LEFT JOIN journal j ON j.event_id=e.id
- WHERE m.valued AND e.action IN ('ACCEPT','SHIP','RETURN','CONSUME','BUILD')
- GROUP BY e.id HAVING count(j.id)<CASE WHEN e.action IN ('ACCEPT','CONSUME') THEN 1 ELSE 2 END
+ WHERE m.valued AND e.action IN ('ACCEPT','SHIP','RETURN','CONSUME','BUILD','SUPPLY','INSPECT')
+ GROUP BY e.id HAVING count(j.id)<CASE WHEN e.action IN ('ACCEPT','CONSUME','SUPPLY') THEN 1 ELSE 2 END
 UNION ALL SELECT reason||' '||reference FROM production_problems;

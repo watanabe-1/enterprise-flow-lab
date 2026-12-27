@@ -168,6 +168,32 @@ public class Ledger {
     return amount;
   }
 
+  @Transactional(propagation = Propagation.MANDATORY)
+  public long subcontract(
+    long event,
+    String document,
+    String sku,
+    String supplier,
+    int units,
+    long material,
+    long fee,
+    LocalDate day,
+    String actor
+  ) {
+    guard(day);
+    var entry = new Entry(event, null, document, sku, "", null, day, actor);
+    if (units < 0) {
+      long amount = cost(entry, -units);
+      write(entry, "SUPPLY", "WIP", "GOODS", amount, units);
+      return amount;
+    }
+    require(material > 0 && material <= Long.MAX_VALUE - fee);
+    var charge = new Entry(event, null, document, sku, "", supplier, day, actor);
+    write(charge, "PURCHASE", "WIP", "AP", fee, 0);
+    write(entry, "FINISH", "GOODS", "WIP", material + fee, units);
+    return material;
+  }
+
   private long value(String number, long quantity) {
     return Math.multiplyExact(
       quantity,

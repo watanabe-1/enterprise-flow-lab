@@ -57,6 +57,8 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
     randomUUID(),
   );
   expect(denied).toBe(403);
+  await expect(page.getByRole("button", { name: "外注先へ材料を支給" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "外注完成分を検収" })).toBeVisible();
   // The expired browser session must not turn a retry into a new order.
   await page.context().clearCookies({ name: "flow" });
   const operation = () => page.waitForResponse((r) => r.url().endsWith("/logistics/operations"));

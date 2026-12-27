@@ -3,10 +3,19 @@ import { redirect } from "next/navigation";
 import Operations from "./operations";
 import "./production.css";
 type Row = Record<string, string | number | null>;
-type Board = { actions: string[]; login: string; contracts?: Row[]; orders?: Row[]; boms?: Row[] };
+type Board = {
+  actions: string[];
+  login: string;
+  contracts?: Row[];
+  orders?: Row[];
+  boms?: Row[];
+  inspections?: Row[];
+};
 const states: Record<string, string> = {
   PLANNED: "指図済",
   STARTED: "着手済",
+  SUPPLIED: "外注加工中",
+  RECEIVED: "外注検収完了",
   DONE: "完成",
   STORED: "格納済",
   CHECKED: "検収済",
@@ -47,7 +56,7 @@ export default async function Page() {
         </div>
       </header>
       <main className="warehouse factory">
-        <small>PRODUCTION　/　17–20</small>
+        <small>PRODUCTION　/　17–21</small>
         <h1>輸入・生産原価</h1>
         <Operations actions={data.actions} login={data.login} />
         {data.contracts && (
@@ -105,6 +114,13 @@ export default async function Page() {
                 <p>
                   {r.component} × {r.required} 個 → {r.product} × {r.quantity} 個
                 </p>
+                {r.issued_on && (
+                  <p>
+                    支給日 {r.issued_on}　検収済 {r.accepted} 個　未完成{" "}
+                    {Number(r.quantity) - Number(r.accepted)} 個
+                    {cost && "　仕掛残 " + amount(r.wip)}
+                  </p>
+                )}
                 {r.state === "DONE" && (
                   <p>
                     {cost && "材料費 " + amount(r.material) + "　"}加工労務費 {amount(r.labor)}
@@ -113,10 +129,23 @@ export default async function Page() {
                 )}
                 {cost && (
                   <p>
-                    標準 {amount(r.planned)}　実際 {amount(r.actual)}　差異（実際 − 標準）{" "}
-                    <strong>{amount(r.variance)}</strong>
+                    {r.issued_on && "検収済分の"}標準 {amount(r.planned)}　実際 {amount(r.actual)}
+                    　差異（実際 − 標準） <strong>{amount(r.variance)}</strong>
                   </p>
                 )}
+              </article>
+            ))}
+          </section>
+        )}
+        {data.inspections && data.inspections.length > 0 && (
+          <section>
+            <h2>外注検収と支払伝票</h2>
+            {data.inspections.map((r) => (
+              <article key={r.document}>
+                <strong>{r.document}</strong>　指図 {r.number}　{r.accepted_on}　{r.quantity} 個
+                <p>
+                  {cost && "材料費 " + amount(r.material) + "　"}加工費 {amount(r.fee)}
+                </p>
               </article>
             ))}
           </section>

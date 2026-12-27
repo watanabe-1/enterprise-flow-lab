@@ -191,9 +191,90 @@ class ProductionTest {
     assertThatThrownBy(() -> run("warehouse", finish)).isInstanceOf(ResponseStatusException.class);
   }
 
+  String supplied() {
+    receipt();
+    receipt();
+    String order = plan();
+    run("warehouse", command("START", "number", order));
+    var issue = command("SUPPLY", "number", order);
+    assertThat(run("warehouse", issue)).isEqualTo(run("warehouse", issue));
+    assertThat(value("SELECT available FROM inventory_balance WHERE sku='PART-X'")).isZero();
+    assertThat(value("SELECT balance FROM account_balances WHERE code='WIP'")).isEqualTo(1200);
+    assertThat(value("SELECT count(*) FROM open_items WHERE sku='KIT-X'")).isZero();
+    return order;
+  }
+
+  @Test
+  void partialInspectionCarriesMaterialWithoutRecognizingFutureFees() {
+    String order = supplied();
+    var first = command("INSPECT", "number", order, "quantity", "1", "fee", "240");
+    String doc = run("warehouse", first);
+    assertThat(run("warehouse", first)).isEqualTo(doc);
+    assertThat(value("SELECT balance FROM account_balances WHERE code='WIP'")).isEqualTo(600);
+    assertThat(value("SELECT valuation FROM stock_value WHERE sku='KIT-X'")).isEqualTo(840);
+    assertThat(value("SELECT outstanding FROM open_items WHERE sku='KIT-X'")).isEqualTo(240);
+    assertThat(production.board(user("warehouse")).get("orders").toString()).contains("wip=null");
+    checkClose();
+    // Move the second receipt to the next month in the isolated fixture.
+    String next = run(
+      "warehouse",
+      command("INSPECT", "number", order, "quantity", "1", "fee", "260")
+    );
+    for (String sql : List.of(
+      "UPDATE subcontract_receipt SET accepted_on=? WHERE document=?",
+      "UPDATE logistics_event SET business_date=? WHERE number=?",
+      "UPDATE journal SET business_date=? WHERE document=?"
+    ))
+      db.update(sql, LocalDate.now(ZoneId.of("Asia/Tokyo")).plusMonths(1).withDayOfMonth(1), next);
+    assertThat(value("SELECT balance FROM close_trial WHERE code='WIP'")).isEqualTo(600);
+    assertThat(db.queryForList("SELECT * FROM close_problems")).isEmpty();
+    assertThat(value("SELECT balance FROM account_balances WHERE code='WIP'")).isZero();
+    assertThat(value("SELECT valuation FROM stock_value WHERE sku='KIT-X'")).isEqualTo(1700);
+    assertThat(value("SELECT sum(outstanding) FROM open_items WHERE sku='KIT-X'")).isEqualTo(500);
+    assertThat(production.board(user("accounting")).get("orders").toString()).contains(
+      "state=RECEIVED",
+      "variance=100"
+    );
+    db.update("UPDATE subcontract_receipt SET fee=241 WHERE document=?", doc);
+    assertThat(db.queryForList("SELECT reason FROM close_problems", String.class)).contains(
+      "INSPECT"
+    );
+  }
+
+  @Test
+  void yearEndIncludesUnreceivedMaterialInOpeningAssets() {
+    supplied();
+    var december = LocalDate.now(ZoneId.of("Asia/Tokyo")).withMonth(12).withDayOfMonth(31);
+    checkClose(december);
+    assertThat(value("SELECT ending FROM annual_expected WHERE account='WIP'")).isEqualTo(1200);
+    db.update(
+      "INSERT INTO annual_opening(period_end,code,balance,recorded_by) SELECT period_end,account,ending,'accounting' FROM annual_expected"
+    );
+    assertThat(value("SELECT balance FROM annual_opening WHERE code='WIP'")).isEqualTo(1200);
+    assertThat(value("SELECT sum(balance) FROM annual_opening")).isZero();
+  }
+
+  @Test
+  void suppliedPartsCannotBeIssuedTwice() {
+    String order = supplied();
+    assertThatThrownBy(() -> run("warehouse", command("SUPPLY", "number", order))).isInstanceOf(
+      ResponseStatusException.class
+    );
+    assertThatThrownBy(() ->
+      run("warehouse", command("FINISH", "number", order, "labor", "300", "overhead", "200"))
+    ).isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() ->
+      run("warehouse", command("INSPECT", "number", order, "quantity", "3", "fee", "200"))
+    ).isInstanceOf(ResponseStatusException.class);
+    assertThat(value("SELECT count(*) FROM subcontract_receipt")).isZero();
+  }
+
   void checkClose() {
     LocalDate day = LocalDate.now(ZoneId.of("Asia/Tokyo"));
-    LocalDate end = day.withDayOfMonth(day.lengthOfMonth());
+    checkClose(day.withDayOfMonth(day.lengthOfMonth()));
+  }
+
+  void checkClose(LocalDate end) {
     db.update("INSERT INTO close_run(period_end,started_by) VALUES(?,'accounting')", end);
     db.update(
       """

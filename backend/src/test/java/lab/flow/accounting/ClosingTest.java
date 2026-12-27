@@ -34,6 +34,9 @@ class ClosingTest {
   ClosingReport report;
 
   @Autowired
+  AnnualClosing annual;
+
+  @Autowired
   TransactionTemplate tx;
 
   final LocalDate end = LocalDate.of(2024, 2, 29);
@@ -65,16 +68,29 @@ class ClosingTest {
   Accounts accounts;
 
   @Test
-  void importedPaymentKeyCannotReplayAsDomestic() {
+  void unfinishedMaterialsStayInAssets() {
+    tx.executeWithoutResult(status -> {
+      status.setRollbackOnly();
+      db.update("UPDATE journal SET debit='WIP',kind='SUPPLY' WHERE kind='ISSUE'");
+      var reports = (Map<?, ?>) accounts.view(accountant()).get("reports");
+      assertThat(reports.get("assets")).isEqualTo("12000");
+    });
+  }
+
+  private org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken accountant() {
     var jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test")
       .header("alg", "test")
       .claim("preferred_username", "accounting")
       .subject("accounting")
       .build();
-    var login =
-      new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
-        jwt
-      );
+    return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+      jwt
+    );
+  }
+
+  @Test
+  void importedPaymentKeyCannotReplayAsDomestic() {
+    var login = accountant();
     assertThatThrownBy(() ->
       tx.executeWithoutResult(status -> {
         db.update("INSERT INTO import_contract VALUES('PO-LAB',10,100)");
@@ -313,6 +329,27 @@ class ClosingTest {
       call(books, path, command, 200);
       var after = call(books, query, null, 200).body();
       assertThat(after).contains("\"complete\":true");
+      tx.executeWithoutResult(status -> {
+        status.setRollbackOnly();
+        var original = annual.report(2024);
+        var month = report.values(end);
+        var file = report.csv(end);
+        db.update("INSERT INTO ledger_account VALUES('NEW_ASSET','追加資産')");
+        db.update("UPDATE ledger_account SET name='預金改名' WHERE code='BANK'");
+        assertThat(snapshot.capture(end, "retry")).isFalse();
+        assertThat(report.values(end)).isEqualTo(month);
+        assertThat(report.csv(end)).isEqualTo(file);
+        assertThat(annual.report(2024)).isEqualTo(original);
+        var next = LocalDate.of(2025, 1, 31);
+        assertThat(snapshot.capture(next, "accounting")).isTrue();
+        assertThat(
+          db.queryForList(
+            "SELECT name FROM close_account WHERE period_end=? AND code IN ('BANK','NEW_ASSET')",
+            String.class,
+            next
+          )
+        ).containsExactlyInAnyOrder("預金改名", "追加資産");
+      });
       assertThat(
         db.queryForList("SELECT balance::bigint FROM annual_opening ORDER BY code", Long.class)
       ).containsExactly(-3000L, 0L, 2000L, 4000L, 0L, -3000L);
