@@ -24,7 +24,7 @@ Kafkaの起動中に独立したDBで月締めを進め、配信前にブロー�
 
 手元でCIを再現するときだけ `EFL_STOP_AFTER_FIXTURE=true` を設定して `node scripts/verify.mjs integration` を実行する。比較前に毎回 `node scripts/verify.mjs down` で検証コンテナを終了し、ボリュームは残す。実行時間は全体と各スクリプトの開始時刻から求め、出荷速報の比較用コンテナ起動後に `docker stats --no-stream` でefl-qualityの各サービスを確認する。停止を取り消すには環境変数を外してintegrationを再実行する。
 
-2026-12-27にWindows、Docker Engine 29.10.1、Dockerのメモリ7.412 GiBで各1回測定。結合試験は345秒から272秒、うちブラウザのcatalog試験と照合は37秒から34秒、出荷速報は120秒から81秒。変更していない起動区間も26秒短く、キャッシュや負荷の差を含む。GitHub Actionsの全体時間とピークメモリは未測定。
+以下は旧基点15b2b2eの測定。[統合後の監査結果](../technologies/register.md)と区別する。2026-12-27にWindows、Docker Engine 29.10.1、Dockerのメモリ7.412 GiBで各1回測定。結合試験は345秒から272秒、うちブラウザのcatalog試験と照合は37秒から34秒、出荷速報は120秒から81秒。変更していない起動区間も26秒短く、キャッシュや負荷の差を含む。GitHub Actionsの全体時間とピークメモリは未測定。
 
 出荷比較中の画面・API・Keycloakは変更前に計約1.54 GiB、変更後は停止済み。APIの停止時は終了コード137で、DockerのOOMKilledはfalse。5イメージの検査は成功し、HIGH・CRITICAL合計37件（DB 3、API 21、画面12、Keycloak 1、Kafka 0）。[前回の配布保留](../requirements/phase-9-10-review.md)を継続し、次回月次更新時またはイメージ変更時の早い方で修正版と到達可能性を再確認する。次回PRで結合試験時間と停止後の検査を再確認し、問題があれば該当変更を取り消す。
 
