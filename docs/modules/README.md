@@ -15,6 +15,7 @@
 ## 国内取引・生産への拡張
 
 - [調達から決算・連結の総合演習](../requirements/phase-25-cycle.md)の期待値は[EnterpriseCycleTest](../../backend/src/test/java/lab/flow/accounting/EnterpriseCycleTest.java)と対にして確認する。
+- [決算後の復旧](../requirements/phase-26-recovery.md)では[障害検出と照合](../../experiments/recovery/cycle.mjs)、[判定テスト](../../experiments/recovery/check.test.mjs)、[復元後の照会](../../backend/src/test/java/lab/flow/accounting/CycleReadbackTest.java)を合わせて確認する。
 
 - [2社の連結](../specifications/consolidation.md)は[子会社報告](../../backend/src/main/java/lab/flow/accounting/Consolidation.java)、[消去前後の画面](../../frontend/app/consolidation/page.tsx)、[差異検査](../../backend/src/test/java/lab/flow/accounting/ConsolidationTest.java)で確認する。
 

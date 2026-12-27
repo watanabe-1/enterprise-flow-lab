@@ -1,6 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkArchive, checksum, checkSnapshot, checkTime, missingKeys } from "./check.mjs";
+import { measure } from "./cycle.mjs";
+
+test("連結照会は全応答の残高と80件のp95を検査する", () => {
+  const session = Array.from(
+    { length: 20 },
+    (_, i) => "0|-4000|0\nTime: " + (i + 1) + ".000 ms\n",
+  ).join("");
+  const responses = Array(4).fill(session);
+  assert.deepEqual(measure(responses), { requests: 80, p95: 19 });
+  assert.throws(() => measure(responses.slice(1)));
+  assert.throws(() => measure([session.replace("-4000", "-3999"), ...responses.slice(1)]));
+  assert.throws(() =>
+    measure(
+      responses.map((s) => s.replaceAll("19.000", "1001.000").replaceAll("20.000", "1002.000")),
+    ),
+  );
+  assert.throws(() => measure(responses.map((s) => s.replace("Time:", ""))));
+});
 
 const rows = Object.fromEntries(
   [

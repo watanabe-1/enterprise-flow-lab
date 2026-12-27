@@ -22,6 +22,10 @@
 
 [検証専用DB](../../scripts/enterprise-cycle.mjs)で[役割別のAPI試験](../../backend/src/test/java/lab/flow/accounting/EnterpriseCycleTest.java)を追加した。既存のCompose・Spring・PostgreSQLを使い、月締めの判定日時だけを試験内で差し替える。元に戻す場合は呼出しと試験の変更を一緒に戻し、通常DBには触れない。
 
+## Phase 26 復旧と監視
+
+[既存の復旧用PostgreSQL](../../experiments/recovery/compose.yaml)と標準のpsql、pg_dump、pg_restoreを再利用する。依存追加なし。[判定条件と切戻し](../requirements/phase-26-recovery.md)は専用DBに限定する。
+
 ## 2026-12-27 予定日の遅延表示
 
 統合先は `feat/agent-integration` の `f89cf3538700b2df4083a3da990745b5630b2a73`。旧ブランチ `ci/reduce-verification-cost` の末尾2件（`60907de`、`3de724c`）と差分を照合した。SQL照合の集約、出荷検証中の不要なサービスの停止、ブラウザ試験の分割は統合先に反映済み。商品・補充の個別検査には営業日も加わっているため、旧コミットの再適用は不要。
