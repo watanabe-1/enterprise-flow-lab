@@ -1,6 +1,7 @@
 # Overlay for efl-quality only, with the base authentication and DB configuration.
 services:
   backend:
+    build: !reset null
     image: efl-p7-backend:local
     pull_policy: never
     working_dir: /app

@@ -1,5 +1,7 @@
 # Enterprise Flow Lab
 
+[Phase 20.1〜20.5 保守状況と利用条件](docs/requirements/phase-20-maintenance.md)
+
 [![CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml)
 
 WMSで扱う入荷・出荷を起点に、調達から決済・決算までを自分で実装して学ぶ個人用の基幹業務システム。架空の電子機器商社「青環デバイス商事」で、物・情報・金銭の動きを伝票から追跡できるようにする。Java・PL/SQL・Oracleの実務経験を、SCM、簿記、財務会計、大量データ処理、クラウド運用、AIと協働する開発へ広げる。

@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- [#107](docs/requirements/phase-20-maintenance.md) 実行環境を更新し、依存JAR・OSの検査と期限付き判定を追加。
+
 - [Phase 17〜20](docs/specifications/production.md)で検証時の監視・並行準備、USD建ての契約と決済、製造指図と製品原価を追加。V21〜V25を適用。[検証と旧版への切替条件](docs/requirements/phase-17-20-review.md)を参照。
 
 - [Phase 16 災害復旧・総合演習](experiments/recovery/README.md)を追加。専用の別DBサーバーで期末資料を復元し、退避後の支払を照合する。[課題 #100](https://github.com/watanabe-1/enterprise-flow-lab/issues/100)・[検証記録](docs/requirements/phase-16-review.md)。通常環境への移行なし。

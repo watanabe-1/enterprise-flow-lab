@@ -18,13 +18,14 @@ const local = (file) => process.cwd().replaceAll("\\", "/") + "/" + file + ":/";
 function measure(size) {
   const db = docker(
     "run",
+    "--pull=never",
     "-d",
     "--network=none",
     "--cpus=2",
     "--memory=1g",
     "-e",
     "POSTGRES_HOST_AUTH_METHOD=trust",
-    "postgres:17.12-alpine",
+    "efl-quality-postgres:17.12-local",
     "-c",
     "listen_addresses=127.0.0.1",
   );
@@ -56,16 +57,17 @@ function measure(size) {
       FROM generate_series(1,${size}) i; ANALYZE logistics_event`);
     api = docker(
       "run",
+      "--pull=never",
       "-d",
       network,
       ...runner,
       "-v",
-      "efl-quality_maven:/cache:ro",
+      "efl-quality_maven-user:/cache:ro",
       "-v",
       local(queryPath) + "shipments.sql:ro",
       "-v",
       local("experiments/performance/Probe.java") + "Probe.java:ro",
-      "maven:3.9.11-eclipse-temurin-21",
+      "efl-quality-backend",
       "sh",
       "-ec",
       'jar=/cache/repository/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar; test -f "$jar"; echo "$jar"; exec java -Xmx128m -cp "$jar" /Probe.java',

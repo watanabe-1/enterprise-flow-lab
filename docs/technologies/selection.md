@@ -1,13 +1,13 @@
 # Phase 0 技術選定メモ
 
-2026-12-24 のローカル検証。採用理由と保留条件は[ADR](../adr/0001-foundation.md)。バージョンの原本は pom.xml、bun.lock、aqua/aqua.yaml、.devcontainer/Dockerfile、compose.yaml。Springの管理対象は親POMに合わせる。
+2026-12-27 のローカル検証。採用理由と保留条件は[ADR](../adr/0001-foundation.md)。バージョンの原本は pom.xml、bun.lock、aqua/aqua.yaml、.devcontainer/Dockerfile、compose.yaml。Springの管理対象は親POMに合わせる。
 
 |構成|互換性と確認方法|
 |---|---|
-|Temurin Java 21、Maven 3.9.11、Spring Boot 4.1.4|[Boot 4.1系要件](https://docs.spring.io/spring-boot/4.1/system-requirements.html)のJava 17以上、Maven 3.6.3以上を満たす。verifyでMVCの実サーバーを検証|
+|Temurin Java 21、Maven 3.10.3、Spring Boot 4.2.1|[Boot 4.2系要件](https://docs.spring.io/spring-boot/4.2/system-requirements.html)のJava 17以上、Maven 3.6.3以上を満たす。verifyでMVCの実サーバーを検証|
 |MyBatis Starter 4.1.0|[互換表](https://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/)と実際のMapper起動を確認。単純照会は注釈SQL、動的条件の増加時にXMLを検討|
-|PostgreSQL 17.12、Flyway 12.4.0|[保守期間](https://www.postgresql.org/support/versioning/)内の17系。PostgreSQL用モジュールを明示追加し、初回適用と再起動で検証|
-|Node.js 24.24.0、Next.js 16.5.3、React/DOM 19.3.1、TypeScript 5.9.3|[Next要件](https://nextjs.org/docs/app/getting-started/installation)のNode 20.9以上。[16系の保守方針](https://nextjs.org/support-policy)を参照。Bun 1.4.5のロック固定インストール、型検査、SSRビルドと疎通で確認|
+|PostgreSQL 17.12、Flyway 12.11.0|[保守期間](https://www.postgresql.org/support/versioning/)内の17系。PostgreSQL用モジュールを明示追加し、初回適用と再起動で検証|
+|Node.js 24.24.0、Next.js 16.5.3、React/DOM 19.3.1、TypeScript 5.9.3|[Next要件](https://nextjs.org/docs/app/getting-started/installation)のNode 20.9以上。[16系の保守方針](https://nextjs.org/support-policy)を参照。Bun 1.5.0のロック固定インストール、型検査、SSRビルドと疎通で確認|
 
 ## 利用条件と更新
 

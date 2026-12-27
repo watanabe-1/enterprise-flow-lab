@@ -1,5 +1,9 @@
 # ロードマップ
 
+## Phase 20.1〜20.5 セキュリティ保守
+
+[棚卸し、更新、監査の自動化、権限分離、回帰検査](docs/requirements/phase-20-maintenance.md)。次回の例外再判定は2027年1月4日まで。
+
 ## Phase 17〜20 運用改善と海外調達・生産原価
 
 [演習条件](docs/adr/0025-production.md) → [仕様と操作例](docs/specifications/production.md) → [本人の実習欄](docs/curriculum/production.md) → [検証記録](docs/requirements/phase-17-20-review.md)。本人の学習状況は未記録。

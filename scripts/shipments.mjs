@@ -77,14 +77,15 @@ compose(
   "--rm",
   "--no-deps",
   "-v",
-  folder + ":/lab",
+  folder + ":/lab:ro",
   "-w",
-  "/lab",
+  "/tmp",
   "-e",
   "STREAM_DB=" + name,
   "backend",
   "sh",
-  "run.sh",
+  "-ec",
+  'cd "$(mktemp -d)" && cp -R /lab/pom.xml /lab/src /lab/run.sh . && sh run.sh',
 );
 assert.deepEqual(snapshot(), original);
 assert.equal(sql("SELECT closed_through FROM accounting_period;"), "2024-02-29");

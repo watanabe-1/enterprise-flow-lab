@@ -8,7 +8,7 @@
 
 ## 手順
 
-DockerのLinuxコンテナ、cgroup v2、Node.js 24を使う。ルートで[共通の結合検査](../../docs/development/quality.md)を先に実行して efl-quality_maven にPostgreSQL JDBC 42.7.15を用意する。版更新時は[実行スクリプト](run.mjs)のパスも見直す。測定中は他の負荷を避ける。
+DockerのLinuxコンテナ、cgroup v2、Node.js 24を使う。ルートで[共通の結合検査](../../docs/development/quality.md)を先に実行して efl-quality_maven-user にPostgreSQL JDBC 42.7.15を用意する。版更新時は[実行スクリプト](run.mjs)のパスも見直す。測定中は他の負荷を避ける。
 
 ```sh
 node experiments/performance/run.mjs

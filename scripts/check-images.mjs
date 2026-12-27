@@ -10,18 +10,25 @@ const images = execFileSync("docker", ["compose", "--profile", "test", "config",
 const dockerfile = readFileSync(".devcontainer/Dockerfile", "utf8");
 const bases = Array.from(dockerfile.matchAll(/^FROM\s+(\S+)/gim), (match) => match[1]);
 
-const maven = images.filter((image) => image.startsWith("maven:"));
-assert.equal(maven.length, 1, "Expected one Maven image in Compose");
-assert.ok(bases.includes(maven[0]), "Align Maven in Dockerfile and compose.yaml");
+const maven = bases.filter((image) => image.startsWith("maven:"));
+assert.equal(maven.length, 2);
+assert.equal(maven[0], maven[1]);
+const db = readFileSync("containers/postgres/Dockerfile", "utf8").match(
+  /^FROM postgres:([\d.]+)-alpine[\d.]+$/m,
+);
+assert.ok(db && images.some((image) => image.endsWith("-postgres:" + db[1] + "-local")));
 const java = readFileSync("backend/pom.xml", "utf8").match(
   /<java.version>(\d+)<\/java.version>/,
 )?.[1];
-assert.ok(java && maven[0].endsWith(`-temurin-${java}`), "Check the POM and Maven JDK");
+assert.ok(java && maven[0].endsWith(`-temurin-${java}-noble`), "Check the POM and Maven JDK");
 
 const bun = execFileSync("bun", ["--version"], { encoding: "utf8" }).trim();
-assert.ok(bases.includes(`oven/bun:${bun}`), "Align Bun in aqua and Dockerfile");
 assert.ok(
-  bases.some((base) => base.startsWith(`node:${process.versions.node}-`)),
+  bases.includes(`oven/bun:${bun}`) && bases.includes(`oven/bun:${bun}-alpine`),
+  "Align Bun in aqua and Dockerfile",
+);
+assert.ok(
+  bases.filter((base) => base.startsWith(`node:${process.versions.node}-`)).length === 2,
   "Align Node.js in aqua and Dockerfile",
 );
 assert.ok(existsSync("frontend/bun.lock"), "Commit frontend/bun.lock");

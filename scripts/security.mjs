@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const scanner = "zricethezav/gitleaks:v8.30.1";
-const trivy = "aquasec/trivy:0.77.0";
+export const trivy = "aquasec/trivy:0.77.0";
 
-function temporaryDir(run) {
+export function temporaryDir(run) {
   const dir = mkdtempSync(join(tmpdir(), "efl-scan-"));
   try {
     run(dir);
@@ -112,7 +112,7 @@ function checkImages() {
       rmSync(archive);
     }
   });
-  assert.deepEqual(blocked, [], "Review critical OS findings");
+  assert.deepEqual(blocked, [], "Review HIGH/CRITICAL OS findings");
 }
 
 if (import.meta.main) {

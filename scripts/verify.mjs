@@ -23,6 +23,8 @@ function fast() {
   script("format");
   script("docs");
   run("bun", ["scripts/contract.mjs"]);
+  if (process.env.GITHUB_ACTIONS === "true")
+    run("bun", ["test", "experiments/redeploy/manifest.test.mjs"]);
   run("node", [
     "--test",
     "scripts/git-policy.test.mjs",
@@ -72,6 +74,16 @@ if (command === "all" || command === "fast") fast();
 if (command !== "fast" && !existsSync(".env")) script("init");
 if (command !== "fast") script("auth-init");
 if (command === "all" || command === "integration") await integration();
-if (command === "all" || command === "images") script("security", "images");
+if (command === "all" || command === "images") {
+  const failed = [];
+  for (const args of [["security", "images"], ["java-audit"]]) {
+    try {
+      script(...args);
+    } catch (error) {
+      failed.push(error);
+    }
+  }
+  if (failed.length) throw new AggregateError(failed, "Security checks failed");
+}
 if (command === "logs") compose("logs", "--tail", "100");
 if (command === "down") compose("--profile", "stream", "down");

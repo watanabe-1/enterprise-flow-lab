@@ -63,6 +63,7 @@ function checkPlanning() {
         "tests/planning.spec.ts",
         "--workers=1",
         "--reporter=line",
+        "--output=/tmp/results",
       ],
       { stdio: "inherit" },
     );
@@ -106,6 +107,7 @@ function exercise(interrupt) {
         "tests/closing.spec.ts",
         "--workers=1",
         "--reporter=line",
+        "--output=/tmp/results",
       ],
       { stdio: "inherit" },
     );

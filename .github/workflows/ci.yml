@@ -5,6 +5,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   workflow_dispatch:
+  schedule:
+    - cron: "17 22 * * 0"
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,12 +17,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         with:
-          aqua_version: v2.66.6
+          aqua_version: v2.66.7
           packages: |
             node
             bun
@@ -36,7 +38,7 @@ jobs:
       - name: Build and test PostgreSQL, API, frontend and Chromium
         id: integration
         run: node scripts/verify.mjs integration
-      - name: Scan operating system packages in application images
+      - name: Scan runtime OS packages and Java dependencies
         run: node scripts/verify.mjs images
       - if: failure() && steps.integration.outcome == 'failure'
         run: node scripts/verify.mjs logs

@@ -44,12 +44,12 @@ docker compose -p efl-quality exec -T db psql -X -U flow -d $lab -c "SELECT ship
 
 ## 実行条件と依存
 
-2026年12月26日に公式資料とローカル実行で確認。通常のアプリとは別の[POM](pom.xml)を使用し、Maven 3.9.11、JDK 21、コンパイル対象Java 17。ライブラリの組合せは今回の少量データの検証範囲に限る。
+2026年12月27日に公式資料とローカル実行で確認。通常のアプリとは別の[POM](pom.xml)を使用し、Maven 3.10.3、JDK 21、コンパイル対象Java 17。ライブラリの組合せは今回の少量データの検証範囲に限る。
 
 |依存|判断と再確認先|
 |---|---|
 |[Apache Kafka](https://kafka.apache.org/downloads/) 4.4.0|[公式イメージ](https://kafka.apache.org/42/getting-started/docker/)とクライアントの版を揃えた。[検証用イメージ](broker/Dockerfile)のビルドでAlpineのパッケージを更新し、実行時はappuserに戻す。ビルド時点でパッケージの版は変わる。単一ブローカー、1パーティション、複製数1。平文の内部通信だけに制限し、ホストにポートを公開しない|
-|[Apache Beam](https://beam.apache.org/get-started/downloads/) 2.78.0|[Flink Runnerの構成例](https://beam.apache.org/documentation/runners/flink/)に合わせた。Java SDKとRunnerを同時更新し、ローカルモードの起動を再検証する|
+|[Apache Beam](https://beam.apache.org/get-started/downloads/) 2.79.0|[Flink Runnerの構成例](https://beam.apache.org/documentation/runners/flink/)に合わせた。Java SDKとRunnerを同時更新し、ローカルモードの起動を再検証する|
 |[Apache Flink](https://flink.apache.org/downloads/) 1.20.3|Runnerが解決した版を使用。1.20系の修正版とJava互換性を次回更新時に確認。分散クラスタのサポートを保証しない|
 |[PostgreSQL JDBC](https://jdbc.postgresql.org/download/) 42.7.15|既存のPostgreSQL 17で試験。[BSD-2-Clause](https://jdbc.postgresql.org/about/license/)の表示条件を配布前に確認|
 
