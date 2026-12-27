@@ -56,6 +56,32 @@ test("商品マスタの追跡区分を確認して再読み込みする", async
     randomUUID(),
   );
   expect(denied).toBe(403);
+  // The expired browser session must not turn a retry into a new order.
+  await page.context().clearCookies({ name: "flow" });
+  const operation = () => page.waitForResponse((r) => r.url().endsWith("/logistics/operations"));
+  const expired = operation();
+  await page.getByLabel("製造指図番号").first().fill("MO-MISSING");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "製造に着手" }).click();
+  const first = await expired;
+  expect(first.status()).toBe(401);
+  await expect(page.getByRole("status")).toContainText("別タブ");
+  const opened = page.context().waitForEvent("page");
+  await page.getByRole("link", { name: "別タブで再ログイン" }).click();
+  const tab = await opened;
+  await tab.locator("#password").waitFor();
+  if (await tab.locator("#username").isVisible()) await tab.locator("#username").fill("warehouse");
+  else await expect(tab.locator("#kc-attempted-username")).toHaveValue("warehouse");
+  await tab.locator("#password").fill(process.env.LOGIN_WAREHOUSE!);
+  await tab.locator("#kc-login").click();
+  await expect(tab.getByRole("table", { name: "商品一覧" })).toBeVisible();
+  await tab.close();
+  await page.reload();
+  const resent = operation();
+  await page.getByRole("button", { name: "同じ依頼を再送" }).click();
+  const second = await resent;
+  expect(second.status()).toBe(409);
+  expect(second.request().postDataJSON()).toEqual(first.request().postDataJSON());
 });
 
 async function exercisePurchase(browser: Browser, sku: string, priced = false) {
