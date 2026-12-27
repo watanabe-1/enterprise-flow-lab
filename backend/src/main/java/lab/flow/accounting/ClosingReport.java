@@ -33,7 +33,7 @@ class ClosingReport {
       db.queryForList(
         """
         SELECT t.code,a.name,t.carry::text,t.debit::text,t.credit::text,t.balance::text
-        FROM close_trial t JOIN ledger_account a USING(code) WHERE period_end=? ORDER BY t.code
+        FROM close_trial t JOIN close_account a USING(period_end,code) WHERE period_end=? ORDER BY t.code
         """,
         end
       ),

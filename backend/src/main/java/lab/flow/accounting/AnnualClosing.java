@@ -58,7 +58,7 @@ class AnnualClosing {
     var rows = db.queryForList(
       """
       SELECT e.account,coalesce(a.name,'繰越利益') AS name,e.ending::text AS ending,o.balance::text AS opening
-      FROM annual_expected e LEFT JOIN ledger_account a ON a.code=e.account
+      FROM annual_expected e LEFT JOIN close_account a ON a.period_end=e.period_end AND a.code=e.account
       LEFT JOIN annual_opening o ON o.period_end=e.period_end AND o.code=e.account
       WHERE e.period_end=? ORDER BY e.account
       """,
@@ -84,10 +84,13 @@ class AnnualClosing {
       SELECT m::date AS month,a.code,a.name,coalesce(t.carry,0)::text AS carry,
       coalesce(t.debit,0)::text AS debit,coalesce(t.credit,0)::text AS credit,coalesce(t.balance,0)::text AS balance
       FROM generate_series(?::timestamp,?::timestamp,interval '1 month') m
-      CROSS JOIN ledger_account a LEFT JOIN close_trial t ON t.period_end=(m+interval '1 month')::date-1 AND t.code=a.code
+      LEFT JOIN close_run r ON r.period_end=(m+interval '1 month')::date-1
+      JOIN close_account a ON a.period_end=coalesce(r.period_end,?)
+      LEFT JOIN close_trial t ON t.period_end=r.period_end AND t.code=a.code
       ORDER BY m,a.code
       """,
       end.withDayOfYear(1),
+      end,
       end
     );
     return Map.of(

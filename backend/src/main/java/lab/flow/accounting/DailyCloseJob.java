@@ -79,13 +79,14 @@ class DailyCloseJob {
       INSERT INTO close_line(period_end,day,account,debit,credit)
       SELECT ?,?,a.code,coalesce(sum(i.amount) FILTER (WHERE i.debit=a.code),0),
       coalesce(sum(i.amount) FILTER (WHERE i.credit=a.code),0)
-      FROM ledger_account a LEFT JOIN close_input i ON i.period_end=? AND i.business_date=? AND a.code IN(i.debit,i.credit)
+      FROM close_account a LEFT JOIN close_input i ON i.period_end=a.period_end AND i.business_date=? AND a.code IN(i.debit,i.credit)
+      WHERE a.period_end=?
       GROUP BY a.code
       """,
       end,
       day,
-      end,
-      day
+      day,
+      end
     );
     return RepeatStatus.CONTINUABLE;
   }
