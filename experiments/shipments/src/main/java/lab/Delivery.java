@@ -47,6 +47,8 @@ final class Delivery implements AutoCloseable {
     var props = new HashMap<>(config);
     props.remove("default.api.timeout.ms");
     props.put("acks", "all");
+    // Replay the same shipment across two codecs after the interrupted publish.
+    props.put("compression.type", first ? "lz4" : "snappy");
     props.put("delivery.timeout.ms", 30000);
     producer = new KafkaProducer<>(
       props,

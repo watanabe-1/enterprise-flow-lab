@@ -121,6 +121,13 @@ public class Comparison {
       flow.send("GI-UNKNOWN|0|2024-02-28|E01|STREAM-LAB|2|2024-02-28T00:00:00Z");
       compare(flow, "GAP");
       check(
+        query(
+          db,
+          "SELECT decision FROM arrivals WHERE source='KAFKA' AND shipment='GI-STREAM-3' ORDER BY id"
+        ).equals(List.of("APPLIED", "DUPLICATE", "CONFLICT")),
+        "Unexpected cross-codec replay of GI-STREAM-3"
+      );
+      check(
         query(db, "SELECT decision FROM arrivals WHERE source='KAFKA' ORDER BY id").equals(
           List.of("APPLIED", "APPLIED", "DUPLICATE", "APPLIED", "CONFLICT", "UNKNOWN")
         ),

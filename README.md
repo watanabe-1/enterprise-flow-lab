@@ -1,6 +1,6 @@
 # Enterprise Flow Lab
 
-[Phase 20.1〜20.5 保守状況と利用条件](docs/requirements/phase-20-maintenance.md)
+[Phase 20.1〜20.6 保守状況と利用条件](docs/requirements/phase-20-maintenance.md)
 
 [![CI](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/watanabe-1/enterprise-flow-lab/actions/workflows/ci.yml)
 
