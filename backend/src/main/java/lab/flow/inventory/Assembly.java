@@ -86,6 +86,42 @@ public class Assembly {
     );
   }
 
+  public long subcontract(
+    String document,
+    String source,
+    String partner,
+    String warehouse,
+    String bin,
+    String sku,
+    int units,
+    long material,
+    long fee,
+    String actor,
+    UUID key,
+    LocalDate day
+  ) {
+    String action = units < 0 ? "SUPPLY" : "INSPECT";
+    var line = new Line(sku, warehouse, bin, "", units, partner);
+    gate.open(line);
+    db.update(
+      """
+      INSERT INTO logistics_doc(number,kind,source,actor,partner_id,warehouse,bin,sku,quantity,state)
+      VALUES(?,?,?,?,?,?,?,?,?,'DONE')
+      """,
+      document,
+      action,
+      source,
+      actor,
+      partner,
+      warehouse,
+      bin,
+      sku,
+      Math.abs(units)
+    );
+    long event = move(line, action, document, actor, key, day);
+    return ledger.subcontract(event, document, sku, partner, units, material, fee, day, actor);
+  }
+
   public long finish(
     String number,
     String product,

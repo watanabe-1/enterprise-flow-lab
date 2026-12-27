@@ -24,6 +24,16 @@ const options: Record<string, [string, string, string]> = {
     "部品表のある製品と加工先の仕入先コードを指定します。",
   ],
   START: ["製造に着手", "number", "着手時に材料は引き当てません。"],
+  SUPPLY: [
+    "外注先へ材料を支給",
+    "number",
+    "着手済み指図の材料を全数払い出します。支給後は外注検収で製品を受け入れます。",
+  ],
+  INSPECT: [
+    "外注完成分を検収",
+    "number quantity fee",
+    "今回の完成数とその分の加工費を入力します。未完成分は仕掛品として残ります。",
+  ],
   FINISH: [
     "完成を記録",
     "number labor overhead",
@@ -45,6 +55,7 @@ const labels: Record<string, string> = {
   bin: "棚番",
   number: "製造指図番号",
   labor: "加工労務費（円）",
+  fee: "今回の加工費（円）",
   overhead: "間接費（円）",
 };
 export default function Operations({ actions, login }: { actions: string[]; login: string }) {

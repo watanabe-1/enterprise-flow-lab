@@ -1,5 +1,9 @@
 # 技術管理表
 
+## Phase 21 月締めの科目と仕掛品
+
+[V26](../../backend/src/main/resources/db/migration/V26__closing_accounts.sql)で月ごとの科目を保存し、[V27](../../backend/src/main/resources/db/migration/V27__subcontract.sql)で外注支給・検収明細と残高照合を追加する。新規の外部依存はない。[外注条件と切戻し](../adr/0027-subcontract.md)、[過年度の回帰](../../backend/src/test/java/lab/flow/accounting/ClosingTest.java)、[分割検収の回帰](../../backend/src/test/java/lab/flow/inventory/ProductionTest.java)を合わせて確認する。
+
 [Phase 20.5の採用版・保留理由・再確認日](../requirements/phase-20-maintenance.md)を現行の保守台帳とする。
 
 ## 2026-12-27 予定日の遅延表示

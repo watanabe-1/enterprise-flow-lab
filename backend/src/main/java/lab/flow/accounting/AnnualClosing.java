@@ -64,7 +64,16 @@ class AnnualClosing {
       """,
       end
     );
-    require(rows.size() == 6);
+    var expected = new HashSet<>(List.of("AR", "AP", "GOODS", "BANK", "REFUND", "RETAINED"));
+    if (
+      db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM close_account WHERE period_end=? AND code='WIP')",
+        Boolean.class,
+        end
+      )
+    ) expected.add("WIP");
+    for (var row : rows) require(expected.remove(row.get("account")));
+    require(expected.isEmpty());
     require(
       rows
         .stream()

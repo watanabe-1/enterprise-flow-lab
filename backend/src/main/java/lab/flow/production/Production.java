@@ -41,6 +41,10 @@ public class Production {
     "admin",
     "START",
     "warehouse",
+    "SUPPLY",
+    "warehouse",
+    "INSPECT",
+    "warehouse",
     "FINISH",
     "warehouse"
   );
@@ -55,6 +59,10 @@ public class Production {
     "product quantity partner warehouse bin",
     "START",
     "number",
+    "SUPPLY",
+    "number",
+    "INSPECT",
+    "number quantity fee",
     "FINISH",
     "number labor overhead"
   );
@@ -172,9 +180,7 @@ public class Production {
           number
         ) == 1
       );
-      case "FINISH" -> {
-        long labor = units(cmd.get("labor")),
-          overhead = units(cmd.get("overhead"));
+      case "FINISH", "SUPPLY", "INSPECT" -> {
         var orders = db.queryForList(
           """
           SELECT w.*,b.component,b.per_unit FROM work_order w JOIN bill_material b USING(product)
@@ -185,6 +191,62 @@ public class Production {
         require(orders.size() == 1);
         var w = orders.getFirst();
         int qty = (int) w.get("quantity");
+        // Read balances in a fresh statement after taking the order lock.
+        var balances = db.queryForList("SELECT * FROM subcontract_balance WHERE number=?", number);
+        boolean inspect = action.equals("INSPECT");
+        require(inspect == !balances.isEmpty());
+        if (!action.equals("FINISH")) {
+          int count = -qty * (int) w.get("per_unit");
+          long fee = 0;
+          long allocated = 0;
+          String document = "SP-" + number;
+          if (inspect) {
+            var balance = balances.getFirst();
+            int left = qty - ((Number) balance.get("accepted")).intValue();
+            count = units(cmd.get("quantity"));
+            require(count <= left);
+            fee = units(cmd.get("fee"));
+            allocated = ((BigDecimal) balance.get("remaining"))
+              .multiply(BigDecimal.valueOf(count))
+              .divide(BigDecimal.valueOf(left), 0, java.math.RoundingMode.HALF_UP)
+              .longValueExact();
+            document = "QC-" + db.queryForObject("SELECT nextval('inspection_number')", Long.class);
+          }
+          long material = assembly.subcontract(
+            document,
+            inspect ? "SP-" + number : null,
+            (String) w.get("partner"),
+            (String) w.get("warehouse"),
+            (String) w.get("bin"),
+            (String) w.get(inspect ? "product" : "component"),
+            count,
+            allocated,
+            fee,
+            actor,
+            key,
+            day
+          );
+          if (inspect) db.update(
+            "INSERT INTO subcontract_receipt(document,number,accepted_on,quantity,material,fee) VALUES(?,?,?,?,?,?)",
+            document,
+            number,
+            day,
+            count,
+            material,
+            fee
+          );
+          else db.update(
+            "INSERT INTO subcontract_issue(number,document,material,issued_on) VALUES(?,?,?,?)",
+            number,
+            document,
+            material,
+            day
+          );
+          number = document;
+          break;
+        }
+        long labor = units(cmd.get("labor")),
+          overhead = units(cmd.get("overhead"));
         long cost = assembly.finish(
           number,
           (String) w.get("product"),
@@ -271,16 +333,32 @@ public class Production {
         "orders",
         db.queryForList(
           """
-          SELECT w.number,w.product,w.state,w.partner,w.warehouse,w.bin,w.quantity,b.component,b.per_unit*w.quantity AS required,
+          SELECT w.number,w.product,CASE WHEN v.accepted=w.quantity THEN 'RECEIVED'
+          WHEN v.number IS NOT NULL THEN 'SUPPLIED' ELSE w.state END AS state,
+          v.accepted,v.issued_on,CASE WHEN ? THEN v.remaining::text END AS wip,
+          w.partner,w.warehouse,w.bin,w.quantity,b.component,b.per_unit*w.quantity AS required,
           CASE WHEN ? THEN w.material::text END AS material,w.labor::text,w.overhead::text,
-          CASE WHEN ? THEN (w.material+w.labor+w.overhead)::text END AS actual,
-          CASE WHEN ? THEN (b.standard*w.quantity)::text END AS planned,
-          CASE WHEN ? THEN (w.material+w.labor+w.overhead-b.standard*w.quantity)::text END AS variance
-          FROM work_order w JOIN bill_material b USING(product) ORDER BY w.number
+          CASE WHEN ? THEN coalesce(w.material+w.labor+w.overhead,v.material-v.remaining+v.fees)::text END AS actual,
+          CASE WHEN ? THEN (b.standard*coalesce(v.accepted,w.quantity))::text END AS planned,
+          CASE WHEN ? THEN coalesce(w.material+w.labor+w.overhead-b.standard*w.quantity,
+            v.material-v.remaining+v.fees-b.standard*v.accepted)::text END AS variance
+          FROM work_order w JOIN bill_material b USING(product)
+          LEFT JOIN subcontract_balance v USING(number) ORDER BY w.number
           """,
           manager || accounting,
           manager || accounting,
           manager || accounting,
+          manager || accounting,
+          manager || accounting
+        )
+      );
+      board.put(
+        "inspections",
+        db.queryForList(
+          """
+          SELECT number,document,accepted_on,quantity,fee::text,CASE WHEN ? THEN material::text END AS material
+          FROM subcontract_receipt ORDER BY accepted_on,document
+          """,
           manager || accounting
         )
       );
