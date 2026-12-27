@@ -4,7 +4,13 @@
 
 ## 2026-12-27 予定日の遅延表示
 
-[予定の画面試験](../../frontend/tests/schedule.test.jsx)で分納後の残り4個を固定し、予定日当日と翌日の遅延表示を比較する。実装とレビューはCodexで行う。検証結果は[共通手順](../development/quality.md#クラウドでの検証)に従って変更後のコミットに対応するGitHub Actionsで確認する。Codex Cloudの接続試験は保留。
+統合先は `feat/agent-integration` の `f89cf3538700b2df4083a3da990745b5630b2a73`。旧ブランチ `ci/reduce-verification-cost` の末尾2件（`60907de`、`3de724c`）と差分を照合した。SQL照合の集約、出荷検証中の不要なサービスの停止、ブラウザ試験の分割は統合先に反映済み。商品・補充の個別検査には営業日も加わっているため、旧コミットの再適用は不要。
+
+- 個別結果　[2回目の実行ログ](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52104545124)の fast で商品4件・[予定5件](../../frontend/tests/schedule.test.jsx)が成功。分納後の残り4個について、予定日4月6日は遅延表示なし、7日は表示ありを確認した。`unit calendar` の単独実行は今回確認していない。
+- 全検査　[1回目](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52102108786)と[2回目](https://github.com/watanabe-1/enterprise-flow-lab/actions/runs/52104545124)が同じSHAで成功。2回目は fast、integration、images、down の成功を確認。手動実行のためPRタイトル検査は対象外。
+- 監査　KeycloakのCVE-2026-91403とBeam同梱GuavaのCVE-2026-102554は高判定が継続。[例外条件](../requirements/phase-20-maintenance.md)に従い2027年1月4日までに再確認する。
+
+再開時は統合先からの差分と送信先を確認し、本人の許可後に作業ブランチへPushする。変更後のSHAで[共通検査](../development/quality.md#クラウドでの検証)を確認する。記録を取り消す場合は文書の変更だけを戻す。Codex Cloudへの委任は保留。
 
 ## 2026-12-27 営業日の表示とクラウド検証
 
