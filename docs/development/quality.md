@@ -1,6 +1,27 @@
 # 商品管理・発注申請・入出庫の品質基準
 
+## クラウドでの検証
+
+通常は[CI](../../.github/workflows/ci.yml)のGitHubホスト型Ubuntuランナーで実行する。PCのDocker、JDK、Bunは不要。Push前に `git status --short`、`git diff --cached`、未送信のコミットと送信先を確認する。認証情報や実データは送信しない。作業ブランチへのPushには本人の許可が必要。
+
+1. PRがある場合はその更新時のCIを確認する。PRのない作業ブランチはPushだけでは起動しない。送信済みブランチで次を実行する。履歴の先頭が別のコミットなら結果を流用しない。
+2. 実行ページの対象SHAと `git rev-parse HEAD` を照合する。PRの検査ではPRの最新ヘッドと対応を確認する。fast、integration、images、終了処理の結果を読み、失敗・中止・未実行を区別する。
+3. 失敗時は対象ステップのログを確認し、修正を別コミットで検証する。認証や利用枠で止まった場合は条件を報告する。PCでの代替実行は本人の希望がある場合に限る。
+
+```sh
+git status -sb
+git rev-parse HEAD
+gh workflow run ci.yml --ref "$(git branch --show-current)"
+gh run list --workflow ci.yml --branch "$(git branch --show-current)" --event workflow_dispatch --limit 5
+```
+
+対象の実行番号で `gh run view RUN_ID --json headSha,status,conclusion,jobs,url` を確認する。[手動起動の仕様](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)と[料金条件](https://docs.github.com/en/actions/concepts/billing-and-usage)を参照。公開リポジトリの標準ランナーを使う。非公開化、追加課金、ランナーの変更は事前に確認する。
+
+[Codex Cloud](https://developers.openai.com/codex/cloud/)が使える場合は、対象リポジトリ、作業ブランチ、基点SHA、対象ファイル、完了条件を渡す。利用枠と接続を確認し、追加購入や権限拡張を自動で行わない。クラウドの担当者にもローカルの認証ファイルは渡さない。検証結果の正本はGitHub Actionsの実行URLと対象SHAとする。
+
 ## 共通の操作
+
+以下はCI内部のコマンドと、本人がローカル実習を希望した場合の手順。
 
 リポジトリのルートで実行する。ホストにGit、[aquaのCLI](tool-versions.md)、Linuxコンテナを実行できるDocker Composeが必要。Windows PowerShellとUbuntuのCIで同じスクリプトを呼ぶ。Dev Container内での開発手順は[こちら](local.md)。
 

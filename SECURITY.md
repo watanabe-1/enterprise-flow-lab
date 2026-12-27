@@ -13,7 +13,7 @@ GitHubの[非公開の脆弱性報告窓口](https://github.com/watanabe-1/enter
 ## 開発者の確認
 
 - .envは各環境で生成し、Git・ログ・画像・教材に含めない。漏えい時は利用停止・失効とローテーションを先に行い、影響範囲とログを確認する。履歴変更は所有者と調整する。
-- GitHub Actionsはcontentsの読み取りのみ。外部ActionはコミットSHA固定、checkoutの資格情報保持は無効。外部PRに秘密を渡さない。GitHubのSecret Scanning・Push Protectionと、Gitleaksによるインデックス検査を併用する。ローカルではgit add後にfastを行う。未ステージの内容・過去履歴はこのローカル検査の対象外。
+- GitHub Actionsはcontentsの読み取りのみ。外部ActionはコミットSHA固定、checkoutの資格情報保持は無効。外部PRに秘密を渡さない。GitHubのSecret Scanning・Push Protectionと、Gitleaksによるインデックス検査を併用する。送信前にステージ内容、未送信の各コミット、送信先を確認する。秘密を含む疑いがあれば送信しない。CIのfastは送信後にチェックアウトした版を検査する。未送信の変更と過去履歴はこの検査の対象外。
 - Gitleaksは実行時に組み立てた架空文字列で検出終了コードを先に検証し、実スキャンは伏字で行う。検査不能と検出を区別し、どちらでもCIを停止する。誤検知の抑制は対象と理由を限定してレビューする。
 - Bunの高以上の勧告はCIで止める。依存更新は[定期確認](docs/development/tool-versions.md)と手動レビューを組み合わせる。Mavenの更新通知は脆弱性監査を代替しない。GitHubのアラートと上流の告知をレビューする。Dependabotのセキュリティ更新PRは通常の版更新とは別設定。
 - Trivyは結合試験で使った停止済みを含むdb、backend、frontend、keycloak、検証専用brokerのイメージを一時ファイルに保存し、OSパッケージのHIGH・CRITICALを報告する。DockerソケットやDBボリュームをスキャナーに渡さない。別途、API・出荷演習のテスト用を含む解決済み依存JARを検査する。開発ツール用イメージとMavenプラグインは対象外。スキャン失敗はCI失敗。検出件数は別途レビューする。
