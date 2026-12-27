@@ -17,7 +17,7 @@ gh run list --workflow ci.yml --branch "$(git branch --show-current)" --event wo
 
 対象の実行番号で `gh run view RUN_ID --json headSha,status,conclusion,jobs,url` を確認する。[手動起動の仕様](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)と[料金条件](https://docs.github.com/en/actions/concepts/billing-and-usage)を参照。公開リポジトリの標準ランナーを使う。非公開化、追加課金、ランナーの変更は事前に確認する。
 
-[Codex Cloud](https://developers.openai.com/codex/cloud/)が使える場合は、対象リポジトリ、作業ブランチ、基点SHA、対象ファイル、完了条件を渡す。利用枠と接続を確認し、追加購入や権限拡張を自動で行わない。クラウドの担当者にもローカルの認証ファイルは渡さない。検証結果の正本はGitHub Actionsの実行URLと対象SHAとする。
+Codexで編集と差分レビューを行い、コミット前に変更点と送信先をプレビューする。Codex Cloudへの接続は不要。検証結果の正本はGitHub Actionsの実行URLと対象SHAとする。
 
 ## 共通の操作
 

@@ -2,7 +2,7 @@
 
 ## AIとの分担
 
-標準の検証先は[GitHub Actions](docs/development/quality.md#クラウドでの検証)。本人のPCは主に差分確認とレビューに使う。
+標準の検証先は[GitHub Actions](docs/development/quality.md#クラウドでの検証)。Codexで編集とレビューを行い、重い検証はGitHubのランナーで実行する。Codex Cloudへの実装移管は保留する。
 
 [業務別の変更ガイド](docs/modules/README.md)から調査し、[独立した作業ツリーとレビュー手順](docs/development/agent-review.md)で検証する。[営業日の追加ケース](docs/requirements/business-date-cases.md)は既存の演習条件と本人の判断を分ける。登録期間末の予定表示を[分担開発と相互レビュー](docs/development/agent-review.md#営業日の表示を分担した例)で検証した。
 

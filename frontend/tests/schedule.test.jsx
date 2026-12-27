@@ -53,6 +53,16 @@ test("preserve existing history but never offer an edit without the earliest dat
   expect(html).not.toContain("<form");
 });
 
+test("an outstanding order is late only after its due date", () => {
+  const plan = { confirmedDay: "2026-04-04", status: "CLOSED", earliest: revision.due };
+  const dueToday = render(plan, [revision], false, revision.due);
+  const nextDay = render(plan, [revision], false, "2026-04-07");
+  expect(dueToday).toContain("残 4 個");
+  expect(dueToday).not.toContain("遅延");
+  expect(nextDay).toContain("残 4 個");
+  expect(nextDay).toContain("遅延");
+});
+
 test("a weekend with a known next date allows changes only for an editable order", () => {
   const plan = { confirmedDay: "2026-04-04", status: "CLOSED", earliest: "2026-04-06" };
   const allowed = render(plan, [revision], true);
